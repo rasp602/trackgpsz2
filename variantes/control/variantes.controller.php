@@ -122,5 +122,25 @@ class VariantesController{
 
 
 
+    public function ListarRecorridosGPS(){
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        if (empty($_SESSION['usuarioInventario'])) {
+            http_response_code(401);
+            echo json_encode(['success'=>false,'data'=>[]]);
+            return;
+        }
+        session_write_close();
+        $rows=$this->model->ListarVariantes();
+        $data=[];
+        foreach ($rows as $row) {
+            if ($row->estadoVariante !== 'A') continue;
+            $data[]=['idVariante'=>(int)$row->idVariante,
+                     'nombreVariante'=>$row->nombreVariante,
+                     'sentido'=>$row->sentido,'colorVariante'=>$row->colorVariante];
+        }
+        echo json_encode(['success'=>true,'data'=>$data], JSON_UNESCAPED_UNICODE);
+    }
 }
 ?>
