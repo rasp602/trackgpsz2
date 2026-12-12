@@ -32,6 +32,12 @@ function subirimagen()
                                 echo "hola usuario";
                                  include_once 'menu_principal/vista/Menu_Usuarios.php'; 
                         }  
+                
+                              if ($usuario->nivel == "A") 
+                        {
+                                echo "hola administrador";
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                        }  
 
                    if ($usuario->nivel == "F") 
                         {
