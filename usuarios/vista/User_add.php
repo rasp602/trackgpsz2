@@ -9,8 +9,6 @@
         <p role="status">No hay personas disponibles para asignarles una cuenta.</p>
         <a class="btn btn-default" href="?c=usuarios&amp;a=menuUsuario">Volver a usuarios</a>
     <?php else: ?>
-
-        
         <form action="?c=usuarios&amp;a=Guardar" method="post" style="max-width: 640px">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
 
