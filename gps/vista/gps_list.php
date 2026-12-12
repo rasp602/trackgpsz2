@@ -1,5 +1,3 @@
-<head>
-    <script src="gps/js/ajaxGps.js"></script>
 
     <style>
         .gps-resumen {
@@ -53,22 +51,17 @@
         }
 
         .gps-modal-fondo {
-            display: none;
-            position: fixed;
-            z-index: 99999;
-            inset: 0;
-            padding: 25px;
-            background: rgba(0,0,0,.65);
-            overflow-y: auto;
+            border: 0;
+            border-radius: 12px;
+            padding: 0;
+            width: min(1200px, calc(100vw - 24px));
+            max-height: 90vh;
+            overflow: auto;
+            box-shadow: 0 15px 45px rgba(0,0,0,.25);
         }
 
-        .gps-modal-caja {
-            width: min(1200px, 100%);
-            margin: 20px auto;
-            background: #fff;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 15px 45px rgba(0,0,0,.35);
+        .gps-modal-fondo::backdrop {
+            background: rgba(15, 23, 42, .62);
         }
 
         .gps-modal-header {
@@ -130,20 +123,23 @@
             font-style: italic;
         }
 
-        @media(max-width: 768px) {
-            .gps-modal-fondo {
-                padding: 5px;
-            }
-
-            .gps-modal-caja {
-                margin: 5px auto;
-            }
+        .gps-admin { padding: 16px; }
+        .gps-admin h2 { margin: 0 0 16px; font-size: 24px; }
+        .gps-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+        .gps-exportar { display: flex; gap: 6px; }
+        .gps-sort { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; }
+        th[aria-sort="ascending"] .gps-sort::after { content: " ▲"; }
+        th[aria-sort="descending"] .gps-sort::after { content: " ▼"; }
+        .gps-admin td { vertical-align: middle; }
+        .gps-admin button:focus-visible, .gps-modal-fondo button:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 3px;
         }
     </style>
-</head>
 
-<div class="container-fluid">
-    <h2 align="center">Dispositivos GPS</h2>
+
+<div class="container-fluid gps-admin">
+    <h2>Dispositivos GPS</h2>
 
     <?php if (isset($_GET['success'])): ?>
         <div class="alert alert-success">Dispositivo registrado correctamente.</div>
@@ -160,23 +156,23 @@
     <div class="gps-resumen">
         <div class="gps-resumen-card">
             <span>Dispositivos registrados</span>
-            <strong id="resumen-dispositivos">0</strong>
+            <strong id="resumen-dispositivos">—</strong>
         </div>
 
         <div class="gps-resumen-card">
             <span>Con registros GPS</span>
-            <strong id="resumen-con-registro">0</strong>
+            <strong id="resumen-con-registro">—</strong>
         </div>
 
         <div class="gps-resumen-card">
             <span>Sin registros GPS</span>
-            <strong id="resumen-sin-registro">0</strong>
+            <strong id="resumen-sin-registro">—</strong>
         </div>
     </div>
 
-    <div class="row">
+    <div class="row gps-filtros">
         <div class="col-auto h5">
-            <p align="center">Mostrar:</p>
+            <label for="num_registros">Por página</label>
 
             <select name="num_registros" id="num_registros" class="form-control">
                 <option value="10">10</option>
@@ -185,40 +181,27 @@
                 <option value="100">100</option>
             </select>
 
-            <br>
-
-            <p align="center">Registros</p>
         </div>
 
         <div class="col-md-2 h5">
-            <p align="left">Buscar:</p>
+            <label for="campo">Buscar dispositivo</label>
             <input
                 type="text"
                 name="campo"
                 id="campo"
                 class="form-control"
-                placeholder="IMEI, SIM, nombre, bus..."
+                placeholder="IMEI, SIM, nombre, bus o placa"
             >
         </div>
 
-        <div class="col-auto h5">
-            <a href="javascript:reportePDF1();" data-toggle="tooltip" title="Descargar dispositivos">
-                <img src="img/pdf.png" width="50px" height="50px">
-                <p align="center">Descargar</p>
-            </a>
+        <div class="col-auto gps-exportar">
+            <a class="btn btn-outline-primary" href="?c=gps&amp;a=ExportarGps&amp;formato=pdf">PDF</a>
+            <a class="btn btn-outline-success" href="?c=gps&amp;a=ExportarGps&amp;formato=xlsx">Excel</a>
         </div>
 
         <div class="col-auto h5">
-            <a href="javascript:reporteExcel();" data-toggle="tooltip" title="Descargar dispositivos">
-                <img src="img/excel.png" width="50px" height="50px">
-                <p align="center">Descargar</p>
-            </a>
-        </div>
-
-        <div class="col-auto h5">
-            <a href="?c=gps&a=Crud">
-                <i class="fas fa-wifi" style="font-size:48px"></i>
-                <p>Agregar Dispositivo</p>
+            <a class="btn btn-primary" href="?c=gps&amp;a=Crud">
+                Agregar dispositivo
             </a>
         </div>
     </div>
@@ -228,11 +211,11 @@
             <table class="table table-condensed table-striped table-bordered table-hover">
                 <thead class="bg-primary" align="center">
                     <tr>
-                        <th class="sort asc">IMEI</th>
-                        <th class="sort asc">SIM Card</th>
-                        <th class="sort asc">Marca</th>
-                        <th class="sort asc">Modelo</th>
-                        <th class="sort asc">Descripción</th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">IMEI</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">SIM Card</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Marca</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Modelo</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Descripción</button></th>
                         <th>Bus asignado</th>
                         <th>Último registro</th>
                         <th>Posición</th>
@@ -241,14 +224,14 @@
                     </tr>
                 </thead>
 
-                <tbody id="content" class="h5" align="center"></tbody>
+                <tbody id="content"><tr><td colspan="10">Cargando dispositivos…</td></tr></tbody>
             </table>
         </div>
     </div>
 
     <div class="row">
         <div class="col-md-12">
-            <label id="lbl-total"></label>
+            <p id="lbl-total" role="status" aria-live="polite"></p>
         </div>
 
         <div class="col-md-12" id="nav-paginacion"></div>
@@ -260,7 +243,7 @@
 </div>
 
 <!-- Modal nativo para ver historial de registros GPS -->
-<div id="modalRegistrosGps" class="gps-modal-fondo">
+<dialog id="modalRegistrosGps" class="gps-modal-fondo" aria-labelledby="tituloRegistrosGps">
     <div class="gps-modal-caja">
         <div class="gps-modal-header">
             <h4 id="tituloRegistrosGps">Registros GPS</h4>
@@ -268,7 +251,7 @@
             <button
                 type="button"
                 class="gps-modal-cerrar"
-                onclick="cerrarRegistrosGps()"
+                id="cerrarRegistrosGps"
                 aria-label="Cerrar"
             >&times;</button>
         </div>
@@ -276,12 +259,11 @@
         <div class="gps-modal-body">
             <div class="gps-modal-toolbar">
                 <div class="grupo">
-                    <label>Mostrar últimos</label>
+                    <label for="limiteRegistrosGps">Mostrar últimos</label>
 
                     <select
                         id="limiteRegistrosGps"
                         class="form-control"
-                        onchange="recargarRegistrosGps()"
                     >
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -295,7 +277,7 @@
                     <button
                         type="button"
                         class="btn btn-primary"
-                        onclick="recargarRegistrosGps()"
+                        id="actualizarRegistrosGps"
                     >
                         Actualizar
                     </button>
@@ -306,7 +288,7 @@
                 </div>
             </div>
 
-            <div id="estadoRegistrosGps" class="alert alert-info">
+            <div id="estadoRegistrosGps" role="status" class="alert alert-info">
                 Seleccione un dispositivo.
             </div>
 
@@ -329,213 +311,136 @@
             </div>
         </div>
     </div>
-</div>
-
+</dialog>
 <script>
-let imeiRegistroSeleccionado = '';
-let descripcionRegistroSeleccionada = '';
+(() => {
+    'use strict';
+    const endpoint = '?c=gps&a=DatosVistaGps';
+    const byId = id => document.getElementById(id);
+    const campo = byId('campo');
+    const cuerpo = byId('content');
+    const estado = byId('lbl-total');
+    const navegacion = byId('nav-paginacion');
+    const modal = byId('modalRegistrosGps');
+    const estadoHistorial = byId('estadoRegistrosGps');
+    let solicitudLista;
+    let solicitudHistorial;
+    let espera;
+    let imeiActual;
+    let botonHistorial;
+    const columnas = [...document.querySelectorAll('.gps-admin th.sort')];
 
-getData();
-
-document.getElementById("campo").addEventListener("keyup", function () {
-    document.getElementById("pagina").value = 1;
-    getData();
-}, false);
-
-document.getElementById("num_registros").addEventListener("change", function () {
-    document.getElementById("pagina").value = 1;
-    getData();
-}, false);
-
-function getData() {
-    let input = document.getElementById("campo").value;
-    let num_registros = document.getElementById("num_registros").value;
-    let content = document.getElementById("content");
-    let pagina = document.getElementById("pagina").value;
-    let orderCol = document.getElementById("orderCol").value;
-    let orderType = document.getElementById("orderType").value;
-
-    if (pagina == null || pagina == "") {
-        pagina = 1;
+    async function consultar(datos, signal) {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+            body: new URLSearchParams(datos),
+            signal
+        });
+        if (response.status === 401) throw new Error('Vuelve a iniciar sesión.');
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+            throw new Error('El servidor no pudo completar la consulta.');
+        }
+        const data = await response.json();
+        if (data.success === false || typeof data.data !== 'string') {
+            throw new Error(data.error || 'Respuesta inesperada del servidor.');
+        }
+        return data;
     }
 
-    let url = "gps/vista/loadGps.php";
-    let formaData = new FormData();
-
-    formaData.append("accion", "listar");
-    formaData.append("campo", input);
-    formaData.append("registros", num_registros);
-    formaData.append("pagina", pagina);
-    formaData.append("orderCol", orderCol);
-    formaData.append("orderType", orderType);
-
-    fetch(url, {
-        method: "POST",
-        body: formaData
-    })
-    .then(function(response) {
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
+    async function cargarLista(pagina = 1) {
+        clearTimeout(espera);
+        solicitudLista?.abort();
+        const solicitud = new AbortController();
+        solicitudLista = solicitud;
+        estado.textContent = 'Cargando dispositivos…';
+        try {
+            const data = await consultar({
+                accion: 'listar',
+                campo: campo.value.trim(),
+                registros: byId('num_registros').value,
+                pagina,
+                orderCol: byId('orderCol').value,
+                orderType: byId('orderType').value
+            }, solicitud.signal);
+            if (solicitud.signal.aborted) return;
+            cuerpo.innerHTML = data.data;
+            navegacion.innerHTML = data.paginacion || '';
+            byId('resumen-dispositivos').textContent = data.totalRegistros;
+            byId('resumen-con-registro').textContent = data.totalConRegistro;
+            byId('resumen-sin-registro').textContent = data.totalSinRegistro;
+            estado.textContent = `${data.totalFiltro} de ${data.totalRegistros} dispositivos · Página ${data.pagina}`;
+        } catch (error) {
+            if (solicitud.signal.aborted) return;
+            estado.textContent = error.message;
         }
+    }
 
-        return response.json();
-    })
-    .then(function(data) {
-        content.innerHTML = data.data || '';
+    async function cargarHistorial() {
+        if (!imeiActual || !modal.open) return;
+        solicitudHistorial?.abort();
+        const solicitud = new AbortController();
+        solicitudHistorial = solicitud;
+        estadoHistorial.hidden = false;
+        estadoHistorial.textContent = 'Consultando registros…';
+        byId('contenidoRegistrosGps').replaceChildren();
+        byId('totalRegistrosGps').textContent = '';
+        try {
+            const data = await consultar({
+                accion: 'registros',
+                imei: imeiActual,
+                limite: byId('limiteRegistrosGps').value
+            }, solicitud.signal);
+            if (solicitud.signal.aborted || !modal.open) return;
+            byId('contenidoRegistrosGps').innerHTML = data.data;
+            byId('totalRegistrosGps').textContent = `${data.mostrados} de ${data.totalRegistros} registros`;
+            estadoHistorial.hidden = true;
+        } catch (error) {
+            if (!solicitud.signal.aborted) estadoHistorial.textContent = error.message;
+        }
+    }
 
-        document.getElementById("lbl-total").innerHTML =
-            "Mostrando " +
-            (data.totalFiltro || 0) +
-            " de " +
-            (data.totalRegistros || 0) +
-            " dispositivos";
-
-        document.getElementById("nav-paginacion").innerHTML =
-            data.paginacion || '';
-
-        document.getElementById("resumen-dispositivos").textContent =
-            data.totalRegistros || 0;
-
-        document.getElementById("resumen-con-registro").textContent =
-            data.totalConRegistro || 0;
-
-        document.getElementById("resumen-sin-registro").textContent =
-            data.totalSinRegistro || 0;
-    })
-    .catch(function(err) {
-        console.error(err);
-
-        content.innerHTML =
-            '<tr><td colspan="10" class="text-danger">' +
-            'No fue posible cargar los dispositivos: ' +
-            escaparHtml(err.message) +
-            '</td></tr>';
+    campo.addEventListener('input', () => {
+        solicitudLista?.abort();
+        clearTimeout(espera);
+        espera = setTimeout(() => cargarLista(), 300);
     });
-}
-
-function nextPage(pagina) {
-    document.getElementById("pagina").value = pagina;
-    getData();
-}
-
-function verRegistrosGps(imei, descripcion) {
-    imeiRegistroSeleccionado = imei;
-    descripcionRegistroSeleccionada = descripcion || '';
-
-    document.getElementById("tituloRegistrosGps").textContent =
-        "Registros GPS - " +
-        (descripcionRegistroSeleccionada
-            ? descripcionRegistroSeleccionada + " - "
-            : "") +
-        imeiRegistroSeleccionado;
-
-    document.getElementById("modalRegistrosGps").style.display = "block";
-
-    cargarRegistrosGps();
-}
-
-function recargarRegistrosGps() {
-    if (!imeiRegistroSeleccionado) {
-        return;
-    }
-
-    cargarRegistrosGps();
-}
-
-function cargarRegistrosGps() {
-    const estado = document.getElementById("estadoRegistrosGps");
-    const contenido = document.getElementById("contenidoRegistrosGps");
-    const total = document.getElementById("totalRegistrosGps");
-
-    estado.style.display = "block";
-    estado.className = "alert alert-info";
-    estado.textContent = "Consultando registros...";
-
-    contenido.innerHTML = '';
-    total.textContent = '';
-
-    const formaData = new FormData();
-
-    formaData.append("accion", "registros");
-    formaData.append("imei", imeiRegistroSeleccionado);
-    formaData.append(
-        "limite",
-        document.getElementById("limiteRegistrosGps").value
-    );
-
-    fetch("gps/vista/loadGps.php", {
-        method: "POST",
-        body: formaData
-    })
-    .then(function(response) {
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        return response.json();
-    })
-    .then(function(data) {
-        if (!data.success) {
-            throw new Error(data.error || "Error consultando registros");
-        }
-
-        contenido.innerHTML = data.data || '';
-
-        total.textContent =
-            "Total histórico: " +
-            (data.totalRegistros || 0) +
-            " registros";
-
-        estado.style.display = "none";
-    })
-    .catch(function(error) {
-        estado.style.display = "block";
-        estado.className = "alert alert-danger";
-        estado.textContent =
-            "No fue posible cargar los registros: " +
-            error.message;
+    byId('num_registros').addEventListener('change', () => cargarLista());
+    navegacion.addEventListener('click', event => {
+        const boton = event.target.closest('[data-pagina]');
+        if (boton) cargarLista(Number(boton.dataset.pagina));
     });
-}
+    columnas[0].setAttribute('aria-sort', 'ascending');
+    columnas.forEach((columna, indice) => {
+        columna.querySelector('button').addEventListener('click', () => {
+            const ascendente = columna.getAttribute('aria-sort') === 'ascending';
+            columnas.forEach(th => th.setAttribute('aria-sort', 'none'));
+            columna.setAttribute('aria-sort', ascendente ? 'descending' : 'ascending');
+            byId('orderCol').value = indice;
+            byId('orderType').value = ascendente ? 'desc' : 'asc';
+            cargarLista();
+        });
+    });
+    cuerpo.addEventListener('click', event => {
+        const boton = event.target.closest('.btn-registros-gps[data-imei]');
+        if (!boton) return;
+        botonHistorial = boton;
+        imeiActual = boton.dataset.imei;
+        const nombre = boton.dataset.descripcion;
+        byId('tituloRegistrosGps').textContent = nombre ? `Registros GPS · ${nombre} · ${imeiActual}` : `Registros GPS · ${imeiActual}`;
+        if (!modal.open) modal.showModal();
+        cargarHistorial();
+    });
+    modal.addEventListener('close', () => {
+        solicitudHistorial?.abort();
+        imeiActual = '';
+        botonHistorial?.focus();
+    });
+    byId('cerrarRegistrosGps').addEventListener('click', () => modal.close());
+    byId('limiteRegistrosGps').addEventListener('change', cargarHistorial);
+    byId('actualizarRegistrosGps').addEventListener('click', cargarHistorial);
 
-function cerrarRegistrosGps() {
-    document.getElementById("modalRegistrosGps").style.display = "none";
-}
-
-window.addEventListener("click", function(event) {
-    const modal = document.getElementById("modalRegistrosGps");
-
-    if (event.target === modal) {
-        cerrarRegistrosGps();
-    }
-});
-
-function escaparHtml(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto || "";
-    return div.innerHTML;
-}
-
-let columns = document.getElementsByClassName("sort");
-
-for (let i = 0; i < columns.length; i++) {
-    columns[i].addEventListener("click", ordenar);
-}
-
-function ordenar(e) {
-    let elemento = e.target;
-
-    document.getElementById("orderCol").value = elemento.cellIndex;
-
-    if (elemento.classList.contains("asc")) {
-        document.getElementById("orderType").value = "asc";
-        elemento.classList.remove("asc");
-        elemento.classList.add("desc");
-    } else {
-        document.getElementById("orderType").value = "desc";
-        elemento.classList.remove("desc");
-        elemento.classList.add("asc");
-    }
-
-    getData();
-}
+    cargarLista();
+})();
 </script>

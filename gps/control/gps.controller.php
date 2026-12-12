@@ -24,6 +24,41 @@ class GpsController
         require_once 'includes/footer.php';
     }
 
+    public function DatosVistaGps()
+    {
+        require __DIR__ . '/../vista/loadGps.php';
+        exit;
+    }
+
+    public function ExportarGps()
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        if (empty($_SESSION['usuarioInventario'])) {
+            http_response_code(401);
+            exit('Inicie sesión para descargar el reporte.');
+        }
+        session_write_close();
+
+        $formato = $_GET['formato'] ?? '';
+        if (!in_array($formato, ['pdf', 'xlsx'], true)) {
+            http_response_code(400);
+            exit('Formato inválido.');
+        }
+
+        $dispositivos = [];
+        foreach ($this->model->ListarGps() as $dispositivo) {
+            $dispositivos[(string) $dispositivo->imei] = $dispositivo;
+        }
+
+        $archivo = $formato === 'pdf'
+            ? '/../reportes_pdf/HistorialGps.php'
+            : '/../excel/ReporteExcel.php';
+        require __DIR__ . $archivo;
+        exit;
+    }
+
     public function Crud()
     {
         $vte = new Gps();

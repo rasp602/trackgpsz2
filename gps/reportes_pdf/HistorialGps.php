@@ -1,7 +1,9 @@
 <?php
-require('../../fpdf/fpdf.php');
-require('../../bd/database.php');
-require('../../bd/conexionLocal.php');
+if (!isset($dispositivos)) {
+    http_response_code(404);
+    exit;
+}
+require_once __DIR__ . '/../../fpdf/fpdf.php';
 
 class PDF extends FPDF
 {
@@ -89,7 +91,10 @@ class PDF extends FPDF
 function Header()
 {
     // Logo
-    $this->Image('../../img/icongps.png' , 30 ,8, 30 , 30,'PNG');
+    $logo = __DIR__ . '/../../img/icongps.png';
+    if (is_file($logo)) {
+        $this->Image($logo, 30, 8, 30, 30, 'PNG');
+    }
 
     // Fecha
     $this->SetFont('Arial', '', 10);
@@ -133,39 +138,19 @@ $pdf = new PDF('L', 'mm', 'Legal');
 $pdf->AddPage();
 $pdf->SetMargins(10, 20, 20);
 
-$campo = isset($_REQUEST["campo"]) ? $_REQUEST["campo"] : "";
-
-$where = "";
-if ($campo != "") {
-    // FILTRAR POR NÚMERO DE BUS EN LUGAR DE "nombreHotel"
-    $where = "WHERE persona.nombre1Persona LIKE '%$campo%'";
-}
-
-$query3 = mysqli_query($con,
-    "SELECT * FROM gps $where
-     ORDER BY gps.idGps ASC"
-);
-
 $i = 1;
-
-while ($fila = mysqli_fetch_assoc($query3)) {
-
-    //$estado = ($fila['estadoGps'] == 'A') ? 'Activo' : 'Inactivo';
-
+foreach ($dispositivos as $gps) {
     $pdf->SetFont('Arial', '', 10);
     $pdf->SetFillColor(255, 255, 255);
-     $pdf->SetTextColor(0);
-    $pdf->Row(array(
-        $i,
-        $fila['imeiGps'],
-        $fila['simCardGps'],
-        $fila['modelo'],        
-
-    ));
-
-    $i++;
+    $pdf->SetTextColor(0);
+    $modelo = (string) ($gps->modelo ?? '');
+    $modeloPdf = iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', $modelo);
+    $pdf->Row([
+        (string) $i++,
+        (string) $gps->imei,
+        (string) ($gps->simCard ?? ''),
+        $modeloPdf === false ? '' : $modeloPdf
+    ]);
 }
 
-
 $pdf->Output();
-?>
