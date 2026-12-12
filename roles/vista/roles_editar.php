@@ -21,7 +21,30 @@ function subirimagen()
 </script>
 
 
-  <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>   
+       <?php 
+            $usuario = null;
+              if (isset($_SESSION["usuarioInventario"]))
+              {
+                $usuario = $_SESSION["usuarioInventario"];
+                    if ($usuario->nivel == "U") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
+                        }  
+
+                                   if ($usuario->nivel == "A") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                        }  
+
+                   if ($usuario->nivel == "F") 
+                        {
+                              
+                                include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
+                        } 
+               }               
+         ?>    
   <?php $cliente=$usuario->id_user;?>       
 
   <?php if (isset($_GET["repetido"])) echo '<div class="alert alert-warning" role="alert">El Bus que intenta ingresar ya se encuentra registrado...</div>';?> 
