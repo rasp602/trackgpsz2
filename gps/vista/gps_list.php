@@ -19,7 +19,7 @@
         </div>
     <?php endif; ?>
 
-    <?php include_once 'gps/vista/gps.php'; ?>
+    <?php include_once 'gps/vista/gps.php'; ?>  
 </div>
     <style>
         .gps-resumen {
