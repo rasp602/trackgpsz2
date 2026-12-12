@@ -191,18 +191,6 @@ class Usuarios
                 throw new DomainException('Ese correo ya pertenece a otro usuario.');
             }
 
-            $perfil = [$this->documento() => $datos['documento'], 'nombre' => $datos['nombre'],
-                'apellido' => $datos['apellido']];
-            foreach (['tipo', 'genero', 'edad', 'tipoT', 'telefono'] as $campo) {
-                if (in_array($campo, $this->columnas, true) && array_key_exists($campo, $datos)) {
-                    $perfil[$campo] = $datos[$campo];
-                }
-            }
-
-            $partes = array_map(static fn ($campo) => "`$campo` = ?", array_keys($perfil));
-            $consulta = $this->pdo->prepare('UPDATE tblusuario SET ' . implode(', ', $partes) . ' WHERE idUsuario = ?');
-            $consulta->execute([...array_values($perfil), $id]);
-
             // El inicio de sesión existente compara SHA-1.
             $clave = $datos['clave'] === '' ? null : sha1($datos['clave']);
             $consulta = $this->pdo->prepare(

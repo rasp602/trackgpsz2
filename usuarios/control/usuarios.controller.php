@@ -97,6 +97,9 @@ class UsuariosController
         if ($perfil === null) {
             $this->redirigir('El usuario ya no existe.', 'warning');
         }
+        if (empty($perfil['id_user'])) {
+            $this->redirigir('Este perfil no tiene cuenta. Usa Crear usuario para asignarle una.', 'warning');
+        }
         $this->vista('User_edit.php', ['perfil' => $perfil, 'id' => $id]);
     }
 
@@ -128,10 +131,9 @@ class UsuariosController
         $this->validarPost();
         $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
         $datos = [];
-        foreach (['documento', 'nombre', 'apellido', 'email', 'nivel', 'tipo', 'genero', 'edad', 'tipoT', 'telefono'] as $campo) {
+        foreach (['email', 'nivel'] as $campo) {
             $datos[$campo] = is_string($_POST[$campo] ?? null) ? trim($_POST[$campo]) : '';
         }
-        $datos['edad'] = $datos['edad'] === '' ? 0 : (int) $datos['edad'];
         $datos['clave'] = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
         $retorno = 'handler.php?c=usuarios&a=Crud' . ($id ? '&idUsuario=' . $id : '');
         try {
@@ -143,10 +145,8 @@ class UsuariosController
                 $this->model->CrearDesdePersona($idPersona, $datos['nivel'], $datos['clave']);
                 $this->redirigir('Usuario creado.', 'success');
             }
-            if ($datos['documento'] === '' || $datos['nombre'] === '' || $datos['apellido'] === ''
-                || $datos['email'] === ''
-                || !isset(self::NIVELES[$datos['nivel']])) {
-                throw new DomainException('Completa documento, nombre, apellido, correo o identificador, y nivel.');
+            if ($datos['email'] === '' || !isset(self::NIVELES[$datos['nivel']])) {
+                throw new DomainException('Completa el correo o identificador de acceso y el nivel.');
             }
             $this->model->Guardar($id, $datos, $this->idCuenta);
             $this->redirigir('Usuario actualizado.', 'success');
@@ -154,7 +154,7 @@ class UsuariosController
             $this->redirigir($e->getMessage(), 'warning', $retorno);
         } catch (PDOException $e) {
             error_log('Usuarios guardar: ' . $e->getMessage());
-            $this->redirigir('No se pudo guardar el usuario. Revisa el correo y los datos del perfil.', 'danger', $retorno);
+            $this->redirigir('No se pudo guardar la cuenta. Revisa el correo y vuelve a intentar.', 'danger', $retorno);
         }
     }
 
