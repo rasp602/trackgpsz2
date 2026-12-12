@@ -18,7 +18,7 @@
                                    if ($usuario->nivel == "A") 
                         {
                          
-                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
                         }  
 
                    if ($usuario->nivel == "F") 
