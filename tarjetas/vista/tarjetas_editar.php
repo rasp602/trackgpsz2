@@ -12,7 +12,32 @@
 
 
 
-  <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>   
+       <?php 
+            $usuario = null;
+              if (isset($_SESSION["usuarioInventario"]))
+              {
+                $usuario = $_SESSION["usuarioInventario"];
+                    if ($usuario->nivel == "U") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
+                        }  
+
+                                   if ($usuario->nivel == "A") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                        }  
+
+                   if ($usuario->nivel == "F") 
+                        {
+                              
+                                include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
+                        } 
+               }               
+         ?>  
+         
+         
   <?php session_start();
       if (isset($_SESSION['usuario'])) {
           $usuario = $_SESSION['usuario'];
