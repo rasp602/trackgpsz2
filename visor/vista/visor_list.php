@@ -12,7 +12,7 @@
                     if ($usuario->nivel == "U") 
                         {
                          
-                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
+                                 include_once 'menu_principal/vista/Menu_sincantidades_usuarios.php'; 
                         }  
 
                                    if ($usuario->nivel == "A") 
