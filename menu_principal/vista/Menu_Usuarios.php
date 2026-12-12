@@ -259,83 +259,39 @@ if (!isset($_SESSION['usuarioInventario']))
             <ul class="nav nav-treeview">
    
               <li class="nav-item">
-                <a href="?c=buses&a=menuBuses" class="nav-link">
-
-                  <i class='fas fa-bus' style='font-size:24px'></i>
-             
-                  <p>Buses</p>
-                </a>
-              </li> 
-              <li class="nav-item">
-                <a href="?c=persona&a=menuPersona" class="nav-link">
-              <i class='fas fa-users' style='font-size:24px'></i>
-                  <p>Personas</p>
-                </a>
-              </li>                             
-
-              <li class="nav-item">
-                <a href="?c=roles&a=menuRoles" class="nav-link">
-                  <i class='fas fa-user-tag' style='font-size:24px'></i>
-                  <p>Roles</p>
-                </a>
-              </li>  
-              <li class="nav-item">
                 <a href="?c=visor&a=menuVisor" class="nav-link">
                 <i class='fas fa-map-marked-alt' style='font-size:24px'></i>
                   <p>Visor online</p>
                 </a>
               </li>  
-              <li class="nav-item">
-                <a href="?c=gps&a=menuGps" class="nav-link">
-                  <i class='fas fa-wifi' style='font-size:24px'></i>
-                  <p>Gps</p>
-                </a>
-              </li>                   
-            
-              <li class="nav-item">
-                <a href="?c=variantes&a=menuVariantes" class="nav-link">
 
-              <i class="fa fa-road" aria-hidden="true"></i>
-                  <p>Variantes</p>
+
+              <li class="nav-item">
+                <a href="?c=buses&a=menuBuses" class="nav-link">
+
+                  <i class='fas fa-bus' style='font-size:24px'></i>
+             
+                  <p>Mis Buses</p>
                 </a>
               </li> 
-
-               <li class="nav-item">
-                <a href="?c=controles&a=menuControles" class="nav-link">
-                 <i class='fas fa-clock' style='font-size:24px'></i>
-                  <p>Controles</p>
+              <li class="nav-item">
+                <a href="?c=persona&a=menuPersona" class="nav-link">
+              <i class='fas fa-users' style='font-size:24px'></i>
+                  <p>Mis datos personales</p>
                 </a>
-              </li>
+              </li>     
 
-              <!--<li class="nav-item">
-                <a href="?c=rutas&a=menuRutas" class="nav-link">
-                 <i class='far fa-file-alt' style='font-size:24px'></i>
-                  <p>Hoja de Ruta</p>
-                </a>
-              </li> -->
               <li class="nav-item">
                 <a href="?c=tarjetas&a=menuTarjetas" class="nav-link">
                  <i class='far fa-file-alt' style='font-size:24px'></i>
                   <p>Tarjetas</p>
                 </a>
               </li>               
-              <li class="nav-item">
-                <a href="?c=tarjetas&a=GenerarTarjetas" class="nav-link">
-                 <i class='far fa-file-alt' style='font-size:24px'></i>
-                  <p>Generar tarjeta</p>
-                </a>
-              </li>  
-             <li class="nav-item">
-                <a href="?c=hospedaje&a=menuResumenPago" class="nav-link">
-                  <i class='fas fa-dollar-sign' style='font-size:24px'></i>
-                  <p>Tabla de valores</p>
-                </a>
-              </li>   
                                    
               <li class="nav-item">
                 <a href="?c=usuarios&a=menuUsuario" class="nav-link">
                   <i class='fas fa-user-alt' style='font-size:24px'></i>
-                  <p>Usuarios</p>
+                  <p>Actualizar mis datos de Usuarios</p>
                 </a>
               </li>              
             </ul>
