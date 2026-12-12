@@ -13,18 +13,24 @@
                 $usuario = $_SESSION["usuarioInventario"];
                     if ($usuario->nivel == "U") 
                         {
-                                echo "hola usuario";
-                                 include_once 'menu_principal/vista/Menu_Usuarios.php'; 
+                         
+                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
+                        }  
+
+                                   if ($usuario->nivel == "A") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
                         }  
 
                    if ($usuario->nivel == "F") 
                         {
-                                echo "hola Fiscalizador";
+                              
                                 include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
                         } 
                }               
-         ?>
-     <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>  
+         ?>  
+
 
      <?php if (isset($_GET["success"])) echo '<div class="alert alert-info" role="alert"> Variante registrada correctamente..</div>'; ?> 
 
