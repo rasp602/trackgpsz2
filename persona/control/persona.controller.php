@@ -84,7 +84,6 @@ class PersonaController{
 
         $vte->idPersona = $_REQUEST['idPersona'];
         $vte->cedulaPersona = $_REQUEST['cedulaPersona'];
-        $vte->numeroPersona = $_REQUEST['numeroPersona'];
         $vte->nombre1Persona = $_REQUEST['nombre1Persona'];
         $vte->nombre2Persona = $_REQUEST['nombre2Persona'];
         $vte->apellido1Persona = $_REQUEST['apellido1Persona'];
@@ -92,7 +91,7 @@ class PersonaController{
         $vte->fechaIngreso = $_REQUEST['fechaIngreso'];
         $vte->direccionPersona = $_REQUEST['direccionPersona'];
         $vte->estadoPersona = $_REQUEST['estadoPersona'];
-        $vte->emailPersona = $_REQUEST['emailPersona'];
+        $vte->emailPersona = trim($_REQUEST['emailPersona'] ?? '');
         $vte->nTelefonoPersona = $_REQUEST['nTelefonoPersona'];
         $vte->idRol = $_REQUEST['idRol'];       
 
@@ -103,33 +102,35 @@ class PersonaController{
         }
        
         else{
-            $consultaRepetido=$this->model->ObtenerCedula($vte->cedulaPersona);
-                if ($consultaRepetido) 
-                    {
-                     header('Location: ?c=persona&a=Crud&repetido=1');
-                    }
-                else
-                    {
-                        $this->model->Registrar($vte);
-                       /* $consultaRut = $this->model->ObtenerRut($vte->rutPersona);
-
-                        if ($consultaRut) {                           
-                       
-                        require_once'library/phpqrcode/qrlib.php';
-                        $id = $consultaRut->idPersona;
-                        QRcode::png($id,"persona/codigosQR/qr_".$id.".png",'L',10,5);
-                        $consultaRut->qrPersona = $id;
-                        $this->model->ActualizarQr($consultaRut);*/
-                        echo "ingresado ok";
-                        header('Location: ?c=persona&a=Crud&success=1');
-                        
-                    }
-
+            try {
+                $registrada = $this->model->Registrar($vte);
+            } catch (Exception $e) {
+                error_log('Personas registrar: ' . $e->getMessage());
+                header('Location: ?c=persona&a=Crud&errorRegistro=1', true, 303);
+                return;
             }
-        
+            $resultado = $registrada ? 'success=1' : 'repetido=1';
+            header('Location: ?c=persona&a=Crud&' . $resultado, true, 303);
+        }
+    }
+
+
+    public function GuardarQR(){
+        $vte = new Persona();
+                      
+        $vte->idPersona = $_REQUEST['idPersona'];
+  
+        $vte->qrPersona = $_REQUEST['qrPersona'];
+       
+      
+        if ($vte->idPersona !="") {
+            $this->model->ActualizarQr($vte);
+             header('Location: ?c=persona&a=menuPersona&update=1');
+        }
+       
+    
 
         }
-
 
 
          

@@ -22,7 +22,7 @@ function subirimagen()
 
 
 <div class="container-fluid">
-      <?php 
+         <?php 
             $usuario = null;
               if (isset($_SESSION["usuarioInventario"]))
               {
@@ -33,19 +33,13 @@ function subirimagen()
                                  include_once 'menu_principal/vista/Menu_Usuarios.php'; 
                         }  
 
-                                    if ($usuario->nivel == "A") 
-                        {
-                                echo "hola usuario";
-                                 include_once 'menu_principal/vista/Menu_admin.php'; 
-                        }  
                    if ($usuario->nivel == "F") 
                         {
                                 echo "hola Fiscalizador";
                                 include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
                         } 
                }               
-         ?>   
-
+         ?>  
   <?php $cliente=$usuario->id_user;?>       
 
   <div class="row">
@@ -83,7 +77,9 @@ function subirimagen()
                   </div>
                   <div class="form-group">
                     <label for="exampleInputPassword1">Numero Persona:</label>
-                     <input type="text" class="form-control" id="numeroPersona" name="numeroPersona" value="<?php echo $vte->numeroPersona;?>" oninput="" maxlength="10" placeholder="Ingrese el numero"> 
+                     <input type="text" class="form-control" id="numeroPersona"
+                            value="<?= htmlspecialchars((string) ($vte->numeroPersona ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            placeholder="Se asigna al guardar" readonly>
                   </div>
                   <div class="form-group">
                     <label for="exampleInputEmail1"> Primer Nombre:</label>
@@ -121,7 +117,12 @@ function subirimagen()
 
                   <div class="form-group">
                     <label for="exampleInputPassword1">E-mail:</label>
-                     <input type="text" class="form-control" id="emailPersona" name="emailPersona" placeholder="Ingrese E-mail" value="<?php echo $vte->emailPersona;?>" maxlength="50">
+                     <input type="email" class="form-control" id="emailPersona" name="emailPersona"
+                            value="<?= htmlspecialchars((string) ($vte->emailPersona ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            maxlength="50" autocomplete="email" aria-describedby="emailPersonaAyuda">
+                     <small id="emailPersonaAyuda" class="form-text text-muted">
+                       Este correo se usará como identificador de acceso al crear la cuenta en el módulo Usuarios.
+                     </small>
                   </div>  
                   
 

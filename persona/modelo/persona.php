@@ -137,48 +137,49 @@ class Persona
 	}
 
 
-	public function Registrar(Persona $data)
-	{
-		try 
-		{
+    public function Registrar(Persona $data)
+    {
+        // Serializa las altas de Personas para evitar que dos solicitudes tomen el mismo número.
+        $bloqueo = $this->pdo->query("SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':persona.numeroPersona'), 256), 5)");
+        if (!$bloqueo || (int) $bloqueo->fetchColumn() !== 1) {
+            throw new RuntimeException('No se pudo reservar el número de persona.');
+        }
+        $bloqueo->closeCursor();
 
+        try {
+            if ($this->ObtenerCedula($data->cedulaPersona)) {
+                return false;
+            }
 
-		$sql = "INSERT INTO persona (idPersona, cedulaPersona, numeroPersona, nombre1Persona, nombre2Persona, apellido1Persona, apellido2Persona, fechaIngreso,direccionPersona,estadoPersona,emailPersona,nTelefonoPersona,idRol) 
-		        VALUES (?, ?, ?, ?, ?, ?, ?, ?,?,?,?,?,?)";
-	
-	 	
-
-		$this->pdo->prepare($sql)
-		     ->execute(
-				array(
-				   $data->idPersona = NULL,	
-				   $data->cedulaPersona,
-				   $data->numeroPersona,
-				   $data->nombre1Persona,
-				   $data->nombre2Persona,
-				   $data->apellido1Persona,
-				   $data->apellido2Persona,
-				   $data->fechaIngreso,
-				   $data->direccionPersona,
-				   $data->estadoPersona,
-				   $data->emailPersona,
-				   $data->nTelefonoPersona,
-				   $data->idRol
-
-
-               
-                   
-                )
-			);
-			
-
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-		
-	}
-
+            $sql = "INSERT INTO persona (
+                        cedulaPersona, numeroPersona, nombre1Persona, nombre2Persona,
+                        apellido1Persona, apellido2Persona, fechaIngreso, direccionPersona,
+                        estadoPersona, emailPersona, nTelefonoPersona, idRol
+                    )
+                    SELECT ?, COALESCE(MAX(CAST(numeroPersona AS UNSIGNED)), 0) + 1,
+                           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    FROM persona";
+            $consulta = $this->pdo->prepare($sql);
+            if (!$consulta || !$consulta->execute([
+                $data->cedulaPersona,
+                $data->nombre1Persona,
+                $data->nombre2Persona,
+                $data->apellido1Persona,
+                $data->apellido2Persona,
+                $data->fechaIngreso,
+                $data->direccionPersona,
+                $data->estadoPersona,
+                $data->emailPersona,
+                $data->nTelefonoPersona,
+                $data->idRol,
+            ])) {
+                throw new RuntimeException('No se pudo registrar la persona.');
+            }
+            return true;
+        } finally {
+            $this->pdo->query("SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(), ':persona.numeroPersona'), 256))");
+        }
+    }
 
 
 public function ActualizarP($data)
@@ -188,7 +189,6 @@ public function ActualizarP($data)
 			$sql = "UPDATE persona SET 
 
 				    cedulaPersona = ?,
-				    numeroPersona = ?,
 				    nombre1Persona = ?,
 				    nombre2Persona = ?,
 				    apellido1Persona = ?,
@@ -209,7 +209,6 @@ public function ActualizarP($data)
 				    array(
                    
                    $data->cedulaPersona,
-                   $data->numeroPersona,
                    $data->nombre1Persona,
                    $data->nombre2Persona,
                    $data->apellido1Persona,
