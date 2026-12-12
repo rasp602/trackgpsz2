@@ -20,7 +20,7 @@
                                     if ($usuario->nivel == "A") 
                         {
                                 echo "hola usuario";
-                                 include_once 'menu_principal/vista/Menu_principal.php'; 
+                                 include_once 'menu_principal/vista/Menu_Usuarios.php'; 
                         }  
                    if ($usuario->nivel == "F") 
                         {
