@@ -7,8 +7,15 @@ class UsuariosController
     private Usuarios $model;
     private int $idCuenta;
     private bool $puedeGestionar;
+    private string $nivelActual;
     private const LISTA = 'handler.php?c=usuarios&a=menuUsuario';
     private const NIVELES = ['U' => 'Usuario', 'F' => 'Fiscalizador', 'T' => 'Operador', 'A' => 'Administrador'];
+
+    private const MENUS = [
+        'U' => 'Menu_Usuarios.php',
+        'A' => 'Menu_admin.php',
+        'F' => 'Menu_Fiscalizador.php',
+    ];
 
     public function __construct()
     {
@@ -28,10 +35,11 @@ class UsuariosController
             http_response_code(401);
             exit('Inicia sesión nuevamente para consultar usuarios.');
         }
-        if (!in_array($nivel, ['A', 'U'], true)) {
+        if (!isset(self::MENUS[$nivel])) {
             http_response_code(403);
             exit('Tu perfil no tiene acceso al listado de usuarios.');
         }
+        $this->nivelActual = $nivel;
         $this->puedeGestionar = $nivel === 'A';
         $_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
     }
@@ -45,7 +53,8 @@ class UsuariosController
         unset($_SESSION['usuarios_aviso']);
         $h = static fn ($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         require_once 'includes/header.php';
-        require_once 'menu_principal/vista/Menu_Usuarios.php';
+        $usuario = $_SESSION['usuarioInventario'];
+        require_once 'menu_principal/vista/' . self::MENUS[$this->nivelActual];
         require __DIR__ . '/../vista/' . $archivo;
         require 'includes/footer.php';
     }
