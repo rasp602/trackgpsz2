@@ -84,8 +84,8 @@ function subirimagen()
                     <input type="text" class="form-control" id="cedulaPersona" name="cedulaPersona" value="<?php echo $vte->cedulaPersona;?>" oninput="" maxlength="10" placeholder="Ingresa la cedula"> 
                   </div>
                   <div class="form-group">
-                    <label for="exampleInputPassword1">Numero Persona:</label>
-                     <input type="text" class="form-control" id="numeroPersona"
+                 
+                     <input type="hidden" class="form-control" id="numeroPersona"
                             value="<?= htmlspecialchars((string) ($vte->numeroPersona ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                             placeholder="Se asigna al guardar" readonly>
                   </div>
