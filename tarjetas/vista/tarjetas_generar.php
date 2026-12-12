@@ -31,9 +31,7 @@
                }               
          ?>  
 
-    <?php if (!isset($_SESSION["usuarioInventario"]) || ($usuario && $usuario->nivel != "F")): ?>
-        <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>  
-    <?php endif; ?>
+
 
     <?php if (isset($_GET["success"])) echo '<div class="alert alert-info" role="alert">Tarjeta generada correctamente.</div>'; ?> 
     <?php if (isset($_GET["delete"])) echo '<div class="alert alert-warning" role="alert">Tarjeta eliminada correctamente.</div>'; ?> 

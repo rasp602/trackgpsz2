@@ -31,8 +31,7 @@
                         } 
                }               
          ?>  
-     
-     <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>  
+  
 
      <?php if (isset($_GET["success"])) echo '<div class="alert alert-info" role="alert"> Tarjeta Generada correctamente..</div>'; ?> 
 
