@@ -12,7 +12,7 @@
         }
     </style>
 
-
+ <?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>
 <div class="container-fluid gps-admin">
     <h2>Dispositivos GPS</h2>
 
