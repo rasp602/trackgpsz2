@@ -19,7 +19,7 @@
         </div>
     <?php endif; ?>
 
-    <?php include_once 'gps/vista/gps.php'; ?>  
+    <?php include_once 'buses/vista/buses.php'; ?>
 </div>
     <style>
         .gps-resumen {
@@ -64,7 +64,83 @@
     </style>
 
 
+<div class="container-fluid gps-admin">
+    <h2>Dispositivos GPS</h2>
 
+    <?php if (isset($_GET['success'])): ?>
+        <div class="alert alert-success">Dispositivo registrado correctamente.</div>
+    <?php endif; ?>
+
+    <?php if (isset($_GET['update'])): ?>
+        <div class="alert alert-success">Dispositivo actualizado correctamente.</div>
+    <?php endif; ?>
+
+    <?php if (isset($_GET['delete'])): ?>
+        <div class="alert alert-warning">Dispositivo eliminado correctamente.</div>
+    <?php endif; ?>
+
+    <div class="row gps-filtros">
+        <div class="col-auto h5">
+            <label for="num_registros">Por página</label>
+
+            <select name="num_registros" id="num_registros" class="form-control">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+
+        </div>
+
+        <div class="col-md-2 h5">
+            <label for="campo">Buscar dispositivo</label>
+            <input
+                type="text"
+                name="campo"
+                id="campo"
+                class="form-control"
+                placeholder="IMEI, SIM, nombre, bus o placa"
+            >
+        </div>
+
+        <div class="col-auto h5">
+            <a class="btn btn-primary" href="?c=gps&amp;a=Crud">
+                Agregar dispositivo
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12" style="overflow-x:auto;">
+            <table class="table table-condensed table-striped table-bordered table-hover">
+                <thead class="bg-primary" align="center">
+                    <tr>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">IMEI</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">SIM Card</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Marca</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Modelo</button></th>
+                        <th class="sort" scope="col" aria-sort="none"><button type="button" class="gps-sort">Descripción</button></th>
+                        <th>Bus asignado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="content"><tr><td colspan="7">Cargando dispositivos…</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <p id="lbl-total" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="col-md-12" id="nav-paginacion"></div>
+
+        <input type="hidden" id="orderCol" value="0">
+        <input type="hidden" id="orderType" value="asc">
+    </div>
+</div>
 
 <script>
 (() => {
