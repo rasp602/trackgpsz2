@@ -57,6 +57,8 @@
     <div class="col-md-1"></div>
         <div id="result"></div>
     </div>
+
+    </div>
 <?php /*include_once 'tarjetas/vista/tarjetas.php';*/ ?>
 
 

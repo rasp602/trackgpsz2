@@ -234,6 +234,7 @@ if (isset($_GET["repetido"])) {
 		</div>
 	</div>
 </div>
+</div>
 
 <script>
 let mapaGeocerca = null;

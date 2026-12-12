@@ -174,7 +174,7 @@ $idPersona = isset($vte->idPersona) ? intval($vte->idPersona) : 0;
         </div>
     </div>
 </div>
-
+</div>
 <script>
 function numeros(e) {
     const key = e.keyCode || e.which;

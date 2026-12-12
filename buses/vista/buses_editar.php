@@ -406,7 +406,7 @@ $gpsDisponibles = $this->model->ListarGpsDisponibles($idBus);
         </div>
     </div>
 </div>
-
+</div>
 <script>
 function confirmarAsignacionGps() {
     const gpsActivo = <?php echo $gpsActivo ? 'true' : 'false'; ?>;

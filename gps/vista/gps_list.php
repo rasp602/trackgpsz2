@@ -119,7 +119,7 @@
         <input type="hidden" id="orderType" value="asc">
     </div>
 </div>
-
+</div>
 <script>
 (() => {
     'use strict';

@@ -340,7 +340,7 @@ if (isset($_GET["repetido"])) {
 		</div>
 	</div>
 </div>
-
+</div>
 <script>
 let mapaPreview = null;
 let mapaGeocerca = null;

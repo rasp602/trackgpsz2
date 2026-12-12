@@ -148,7 +148,7 @@ $descripcion = isset($vte->descripcion) ? $vte->descripcion : '';
 		</div>
 	</div>
 </div>
-
+</div>
 <script>
 function numeros(e) {
 	let key = e.keyCode || e.which;
