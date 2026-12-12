@@ -8,7 +8,30 @@ $modelo = isset($vte->modelo) && $vte->modelo != '' ? $vte->modelo : '403';
 $descripcion = isset($vte->descripcion) ? $vte->descripcion : '';
 ?>
 
-<?php include_once 'menu_principal/vista/Menu_Usuarios.php'; ?>
+       <?php 
+            $usuario = null;
+              if (isset($_SESSION["usuarioInventario"]))
+              {
+                $usuario = $_SESSION["usuarioInventario"];
+                    if ($usuario->nivel == "U") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
+                        }  
+
+                                   if ($usuario->nivel == "A") 
+                        {
+                         
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                        }  
+
+                   if ($usuario->nivel == "F") 
+                        {
+                              
+                                include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
+                        } 
+               }               
+         ?>  
 <?php $cliente = isset($usuario->id_user) ? $usuario->id_user : ''; ?>
 
 <?php if (isset($_GET["repetido"])) echo '<div class="alert alert-warning" role="alert">El IMEI que intenta ingresar ya se encuentra registrado.</div>'; ?>
