@@ -307,12 +307,12 @@ if (!isset($_SESSION['usuarioInventario']))
                 </a>
               </li>
 
-              <li class="nav-item">
+              <!--<li class="nav-item">
                 <a href="?c=rutas&a=menuRutas" class="nav-link">
                  <i class='far fa-file-alt' style='font-size:24px'></i>
                   <p>Hoja de Ruta</p>
                 </a>
-              </li> 
+              </li> -->
               <li class="nav-item">
                 <a href="?c=tarjetas&a=menuTarjetas" class="nav-link">
                  <i class='far fa-file-alt' style='font-size:24px'></i>
