@@ -15,7 +15,9 @@
         <?php if ($datos['buscar'] !== ''): ?>
             <a class="btn btn-default" href="?c=usuarios&amp;a=menuUsuario">Limpiar</a>
         <?php endif; ?>
-        <a class="btn btn-primary" href="?c=usuarios&amp;a=Crud">Crear usuario</a>
+        <?php if ($puedeGestionar): ?>
+            <a class="btn btn-primary" href="?c=usuarios&amp;a=Crud">Crear usuario</a>
+        <?php endif; ?>
     </form>
 
     <?php if (isset($datos['error'])): ?>
@@ -29,7 +31,7 @@
                         <th scope="col">Nombre</th>
                         <th scope="col">Correo</th>
                         <th scope="col">Nivel</th>
-                        <th scope="col">Acciones</th>
+                        <?php if ($puedeGestionar): ?><th scope="col">Acciones</th><?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -39,6 +41,7 @@
                             <td><?= $h(trim($fila['nombre'] . ' ' . $fila['apellido'])) ?></td>
                             <td><?= $h($fila['email'] ?? 'Sin cuenta') ?></td>
                             <td><?= $h($niveles[$fila['nivel'] ?? ''] ?? ($fila['nivel'] ?? '—')) ?></td>
+                            <?php if ($puedeGestionar): ?>
                             <td>
                                 <a class="btn btn-default btn-sm" href="?c=usuarios&amp;a=Crud&amp;idUsuario=<?= (int) $fila['idUsuario'] ?>">Editar</a>
                                 <form action="?c=usuarios&amp;a=Eliminar" method="post" style="display:inline"
@@ -48,10 +51,11 @@
                                     <button class="btn btn-danger btn-sm" type="submit">Eliminar</button>
                                 </form>
                             </td>
+                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                     <?php if (!$datos['filas']): ?>
-                        <tr><td colspan="5">No se encontraron usuarios.</td></tr>
+                        <tr><td colspan="<?= $puedeGestionar ? 5 : 4 ?>">No se encontraron usuarios.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>

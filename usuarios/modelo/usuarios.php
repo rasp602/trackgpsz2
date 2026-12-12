@@ -20,11 +20,12 @@ class Usuarios
         return in_array('cedula', $this->columnas, true) ? 'cedula' : 'rut';
     }
 
-    public function AdministradorActivo(int $id): bool
+    public function NivelCuenta(int $id): ?string
     {
-        $consulta = $this->pdo->prepare("SELECT 1 FROM usuario WHERE id_user = ? AND nivel = 'A'");
+        $consulta = $this->pdo->prepare('SELECT nivel FROM usuario WHERE id_user = ?');
         $consulta->execute([$id]);
-        return (bool) $consulta->fetchColumn();
+        $nivel = $consulta->fetchColumn();
+        return is_string($nivel) ? $nivel : null;
     }
 
     public function Listar(string $buscar = '', int $pagina = 1): array

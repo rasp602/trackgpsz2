@@ -5,7 +5,8 @@ require_once __DIR__ . '/../modelo/usuarios.php';
 class UsuariosController
 {
     private Usuarios $model;
-    private int $administrador;
+    private int $idCuenta;
+    private bool $puedeGestionar;
     private const LISTA = 'handler.php?c=usuarios&a=menuUsuario';
     private const NIVELES = ['U' => 'Usuario', 'F' => 'Fiscalizador', 'T' => 'Operador', 'A' => 'Administrador'];
 
@@ -15,27 +16,36 @@ class UsuariosController
             session_start();
         }
         $sesion = $_SESSION['usuarioInventario'] ?? null;
-        $this->administrador = (int) ($sesion->id_user ?? 0);
-        if (!$this->administrador || ($sesion->nivel ?? '') !== 'A') {
-            http_response_code(403);
-            exit('Acceso reservado a administradores.');
+        $this->idCuenta = (int) ($sesion->id_user ?? 0);
+        if ($this->idCuenta <= 0) {
+            http_response_code(401);
+            exit('Inicia sesión nuevamente para consultar usuarios.');
         }
+
         $this->model = new Usuarios();
-        if (!$this->model->AdministradorActivo($this->administrador)) {
-            http_response_code(403);
-            exit('Acceso reservado a administradores.');
+        $nivel = $this->model->NivelCuenta($this->idCuenta);
+        if ($nivel === null) {
+            http_response_code(401);
+            exit('Inicia sesión nuevamente para consultar usuarios.');
         }
+        if (!in_array($nivel, ['A', 'U'], true)) {
+            http_response_code(403);
+            exit('Tu perfil no tiene acceso al listado de usuarios.');
+        }
+        $this->puedeGestionar = $nivel === 'A';
         $_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
     }
 
     private function vista(string $archivo, array $datos = []): void
     {
         $niveles = self::NIVELES;
+        $puedeGestionar = $this->puedeGestionar;
         $csrf = $_SESSION['usuarios_csrf'];
         $aviso = $_SESSION['usuarios_aviso'] ?? null;
         unset($_SESSION['usuarios_aviso']);
         $h = static fn ($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        require 'includes/header.php';
+        require_once 'includes/header.php';
+        require_once 'menu_principal/vista/Menu_Usuarios.php';
         require __DIR__ . '/../vista/' . $archivo;
         require 'includes/footer.php';
     }
@@ -62,6 +72,7 @@ class UsuariosController
 
     public function Crud(): void
     {
+        $this->validarAdministrador();
         $id = max(0, (int) ($_GET['idUsuario'] ?? 0));
         $perfil = $id ? $this->model->Obtener($id) : [];
         if ($perfil === null) {
@@ -70,8 +81,17 @@ class UsuariosController
         $this->vista('User_edit.php', ['perfil' => $perfil, 'id' => $id]);
     }
 
+    private function validarAdministrador(): void
+    {
+        if (!$this->puedeGestionar) {
+            http_response_code(403);
+            exit('Acceso reservado a administradores.');
+        }
+    }
+
     private function validarPost(): void
     {
+        $this->validarAdministrador();
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             http_response_code(405);
             header('Allow: POST');
@@ -101,7 +121,7 @@ class UsuariosController
                 || !isset(self::NIVELES[$datos['nivel']])) {
                 throw new DomainException('Completa documento, nombre, apellido, correo válido y nivel.');
             }
-            $this->model->Guardar($id, $datos, $this->administrador);
+            $this->model->Guardar($id, $datos, $this->idCuenta);
             $this->redirigir($id ? 'Usuario actualizado.' : 'Usuario creado.', 'success');
         } catch (DomainException $e) {
             $this->redirigir($e->getMessage(), 'warning', $retorno);
@@ -116,7 +136,7 @@ class UsuariosController
         $this->validarPost();
         $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
         try {
-            $this->model->Eliminar($id, $this->administrador);
+            $this->model->Eliminar($id, $this->idCuenta);
             $this->redirigir('Usuario eliminado.', 'success');
         } catch (DomainException $e) {
             $this->redirigir($e->getMessage(), 'warning');
