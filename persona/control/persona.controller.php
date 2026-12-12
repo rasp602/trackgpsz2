@@ -131,23 +131,6 @@ class PersonaController{
         }
 
 
-    public function GuardarQR(){
-        $vte = new Persona();
-                      
-        $vte->idPersona = $_REQUEST['idPersona'];
-  
-        $vte->qrPersona = $_REQUEST['qrPersona'];
-       
-      
-        if ($vte->idPersona !="") {
-            $this->model->ActualizarQr($vte);
-             header('Location: ?c=persona&a=menuPersona&update=1');
-        }
-       
-    
-
-        }
-
 
          
     public function Eliminar(){
