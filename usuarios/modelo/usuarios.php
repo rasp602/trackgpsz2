@@ -1,271 +1,165 @@
 <?php
+
 class Usuarios
 {
-	private $pdo;
-    
-    public $idUsuario;
-    public $Tipo;
-    public $Cedula;
-    public $Nombre;
-    public $Apellido;
-    public $FechaRegistro;
-    public $Genero;
-    public $edad;
-    public $tipoT;
-    public $telefono;
+    private PDO $pdo;
+    private array $columnas;
 
+    public function __construct()
+    {
+        $this->pdo = Database::Conectar();
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->columnas = array_column(
+            $this->pdo->query('SHOW COLUMNS FROM tblusuario')->fetchAll(PDO::FETCH_ASSOC),
+            'Field'
+        );
+    }
 
-    public $Email;
-    public $Password;
-    public $Nivel;
+    private function documento(): string
+    {
+        return in_array('cedula', $this->columnas, true) ? 'cedula' : 'rut';
+    }
 
+    public function AdministradorActivo(int $id): bool
+    {
+        $consulta = $this->pdo->prepare("SELECT 1 FROM usuario WHERE id_user = ? AND nivel = 'A'");
+        $consulta->execute([$id]);
+        return (bool) $consulta->fetchColumn();
+    }
 
+    public function Listar(string $buscar = '', int $pagina = 1): array
+    {
+        $campo = $this->documento();
+        $pagina = max(1, $pagina);
+        $porPagina = 20;
+        $origen = ' FROM tblusuario t LEFT JOIN usuario u ON u.idUsuario = t.idUsuario';
+        $filtro = '';
+        $parametros = [];
+        if ($buscar !== '') {
+            $filtro = " WHERE CONCAT_WS(' ', t.nombre, t.apellido, t.$campo, u.email) LIKE ?";
+            $parametros[] = '%' . $buscar . '%';
+        }
+        $consulta = $this->pdo->prepare('SELECT COUNT(*)' . $origen . $filtro);
+        $consulta->execute($parametros);
+        $total = (int) $consulta->fetchColumn();
+        $paginas = max(1, (int) ceil($total / $porPagina));
+        $pagina = min($paginas, $pagina);
+        $offset = ($pagina - 1) * $porPagina;
+        $sql = "SELECT t.idUsuario, t.$campo AS documento, t.nombre, t.apellido, u.email, u.nivel"
+            . $origen . $filtro
+            . " ORDER BY t.nombre, t.apellido, t.idUsuario, u.id_user LIMIT $porPagina OFFSET $offset";
+        $consulta = $this->pdo->prepare($sql);
+        $consulta->execute($parametros);
+        return ['filas' => $consulta->fetchAll(PDO::FETCH_ASSOC), 'total' => $total,
+            'pagina' => $pagina, 'paginas' => $paginas];
+    }
 
-	public function __CONSTRUCT()
-	{
-		try
-		{
-			$this->pdo = Database::Conectar();     
-		}
-		catch(Exception $e)
-		{
-			die($e->getMessage());
-		}
-	}
+    public function Obtener(int $id): ?array
+    {
+        $campo = $this->documento();
+        $consulta = $this->pdo->prepare(
+            "SELECT t.*, t.$campo AS documento, u.id_user, u.email, u.nivel
+             FROM tblusuario t LEFT JOIN usuario u ON u.idUsuario = t.idUsuario
+             WHERE t.idUsuario = ? ORDER BY u.id_user LIMIT 1"
+        );
+        $consulta->execute([$id]);
+        return $consulta->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
 
-	public function Listar()
-	{
-		try
-		{
-			$result = array();
+    private function CuentaParaModificar(int $id): ?array
+    {
+        $consulta = $this->pdo->prepare('SELECT idUsuario FROM tblusuario WHERE idUsuario = ? FOR UPDATE');
+        $consulta->execute([$id]);
+        if (!$consulta->fetchColumn()) {
+            throw new DomainException('El usuario ya no existe.');
+        }
+        $consulta = $this->pdo->prepare('SELECT id_user, nivel FROM usuario WHERE idUsuario = ? FOR UPDATE');
+        $consulta->execute([$id]);
+        $cuentas = $consulta->fetchAll(PDO::FETCH_ASSOC);
+        if (count($cuentas) > 1) {
+            throw new DomainException('Este perfil tiene varias cuentas asociadas. Revisa las asociaciones antes de modificarlo.');
+        }
+        return $cuentas[0] ?? null;
+    }
 
-			$stm = $this->pdo->prepare("SELECT 
+    public function Guardar(int $id, array $datos, int $administrador): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $cuenta = $id ? $this->CuentaParaModificar($id) : null;
+            $idCuenta = (int) ($cuenta['id_user'] ?? 0);
+            if ($idCuenta === $administrador && $datos['nivel'] !== 'A') {
+                throw new DomainException('Tu cuenta debe conservar el nivel Administrador.');
+            }
+            if (!$idCuenta && $datos['clave'] === '') {
+                throw new DomainException('Ingresa una contraseña para crear la cuenta.');
+            }
 
-				tblusuario.idUsuario,
-				tblusuario.tipo,	
-				tblusuario.cedula,
-				tblusuario.nombre,
-				tblusuario.apellido,
-				tblusuario.fechacrea,
-	            tblusuario.genero,
-	            tblusuario.edad,
-				tblusuario.tipoT,
-				tblusuario.telefono,							
-				usuario.id_user,
-	            usuario.email,
-	            usuario.password,
-	            usuario.nivel,
-	            usuario.idUsuario,
+            $repetido = $this->pdo->prepare('SELECT 1 FROM usuario WHERE email = ? AND id_user <> ? LIMIT 1');
+            $repetido->execute([$datos['email'], $idCuenta]);
+            if ($repetido->fetchColumn()) {
+                throw new DomainException('Ese correo ya pertenece a otro usuario.');
+            }
 
-	            FROM tblusuario
-				INNER JOIN usuario ON tblusuario.idUsuario = usuario.idUsuario;");
-			$stm->execute();
+            $perfil = [$this->documento() => $datos['documento'], 'nombre' => $datos['nombre'],
+                'apellido' => $datos['apellido']];
+            foreach (['tipo', 'genero', 'edad', 'tipoT', 'telefono'] as $campo) {
+                if (in_array($campo, $this->columnas, true) && array_key_exists($campo, $datos)) {
+                    $perfil[$campo] = $datos[$campo];
+                }
+            }
 
-			return $stm->fetchAll(PDO::FETCH_OBJ);
-		}
-		catch(Exception $e)
-		{
-			die($e->getMessage());
-		}
-	}
+            if ($id) {
+                $partes = array_map(static fn ($campo) => "`$campo` = ?", array_keys($perfil));
+                $consulta = $this->pdo->prepare('UPDATE tblusuario SET ' . implode(', ', $partes) . ' WHERE idUsuario = ?');
+                $consulta->execute([...array_values($perfil), $id]);
+            } else {
+                if (in_array('fechacrea', $this->columnas, true)) {
+                    $perfil['fechacrea'] = date('Y-m-d');
+                }
+                $nombres = '`' . implode('`, `', array_keys($perfil)) . '`';
+                $marcas = implode(', ', array_fill(0, count($perfil), '?'));
+                $consulta = $this->pdo->prepare("INSERT INTO tblusuario ($nombres) VALUES ($marcas)");
+                $consulta->execute(array_values($perfil));
+                $id = (int) $this->pdo->lastInsertId();
+            }
 
-	public function Obtener($idUsuario)
-	{
-		try 
-		{
-			$stm = $this->pdo->prepare("SELECT 
-				tblusuario.idUsuario,
-				tblusuario.tipo,	
-				tblusuario.cedula,
-				tblusuario.nombre,
-				tblusuario.apellido,
-				tblusuario.fechacrea,
-	            tblusuario.genero,
-	            tblusuario.edad,
-				tblusuario.tipoT,
-				tblusuario.telefono,				
-				usuario.id_user,
-	            usuario.email,
-	            usuario.password,
-	            usuario.nivel,
-	            usuario.idUsuario,
-
-	            FROM tblusuario
-				INNER JOIN usuario ON tblusuario.idUsuario = usuario.idUsuario
-
-						WHERE tblusuario.idUsuario = ?;");
-			          
-			$stm->execute(array($idUsuario));
-			return $stm->fetch(PDO::FETCH_OBJ);
-
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-	}
-
-	public function Eliminar($idUsuario)
-	{
-		try 
-		{
-			$stm = $this->pdo
-			            ->prepare("DELETE FROM tblusuario WHERE idUsuario = ?");			          
-
-			$stm->execute(array($idUsuario));
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-	}
-
-	public function Actualizar($data)
-	{
-		try 
-		{
-			$sql = "UPDATE tblusuario SET 
-				   Tipo = ?,
-                   Cedula = ?, 
-                   Nombre = ?,
-                   Apellido = ?,
-                   Fechacrea = ?,
-                   Genero = ?,
-                   edad = ?,
-                   tipoT = ?,
-                   telefono = ?,                
-            
-
-			       WHERE idUsuario = ?";
-
-
-			$this->pdo->prepare($sql)
-			     ->execute(
-				    array(
-                   
-       	  		   $data->Tipo,
-				   $data->Cedula,
-				   $data->Nombre,
-                   $data->Apellido, 
-           		   $data->Fechacrea,
-           		   $data->Genero,
-                   $data->edad,
-                   $data->tipoT,
-                   $data->telefono,
-                 	
-                   
-                        
-					)
-				);
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-	}
-
-	public function Registrar(Alumno $data)
-	{
-		try 
-		{
-		$sql = "INSERT INTO tblusuario (idUsuario,tipo,cedula,nombre,apellido,fechacrea,genero,edad,tipoT,telefono) 
-		        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-	
-		$this->pdo->prepare($sql)
-		     ->execute(
-				array(
-				   $data->idUsuario = NULL,	
-				   $data->Tipo,
-				   $data->Cedula,
-				   $data->Nombre,
-                   $data->Apellido, 
-           		   $data->Fechacrea,
-           		   $data->Genero,
-                   $data->edad,
-                   $data->tipoT,
-                   $data->telefono,
-              
-              
-                )
-			);
-  
-			$dato=$this->lafuncion();
- 
-	 	  	$tt= "INSERT INTO usuario (id_user,email,password,nivel,idUsuario) VALUES (?, ?, ?, ?, '".$dato[0]."')";
-
-
-			$this->pdo->prepare($tt)
-		     ->execute(
-				array(
-				   $data->id_user=Null,	
-				   $data->Email,
-				   $data->Password, 
-				   $data->Nivel,   
-          
-                   
-                )
+            // El inicio de sesión existente compara SHA-1.
+            $clave = $datos['clave'] === '' ? null : sha1($datos['clave']);
+            if ($idCuenta) {
+                $consulta = $this->pdo->prepare(
+                    'UPDATE usuario SET email = ?, nivel = ?, password = COALESCE(?, password) WHERE id_user = ?'
                 );
+                $consulta->execute([$datos['email'], $datos['nivel'], $clave, $idCuenta]);
+            } else {
+                $consulta = $this->pdo->prepare('INSERT INTO usuario (email, password, nivel, idUsuario) VALUES (?, ?, ?, ?)');
+                $consulta->execute([$datos['email'], $clave, $datos['nivel'], $id]);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 
-				return $funcion; 
-				} catch (Exception $e) 
-				{
-					die($e->getMessage());
-				}
-				
-			}
-
-
-		public function validarUsuario ($Email, $Password)
-
-	{
-		try 
-		{
-			$stm = $this->pdo
-			            ->prepare("SELECT  email , password FROM usuario WHERE email = '$Email' AND password = '$Password'");			          
-
-				$stm->execute(array($Email,$Password));
-			return $stm->fetch(PDO::FETCH_OBJ);
-
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-	}
-
-
-		public function validarNivel ($Email)
-
-	{
-		try 
-		{
-			$stm = $this->pdo
-			            ->prepare("SELECT  nivel FROM usuario WHERE email = '$Email'");			          
-
-				$stm->execute(array($Email));
-			return $stm->fetch(PDO::FETCH_OBJ);
-
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-	}
-
-
-
-
-		public function lafuncion()
-	{
-		
-		 
-		try 
-		{
-			$stm = $this->pdo->prepare("SELECT MAX(idUsuario) as 'valor'  FROM tblusuario");
-
-			     	$stm->execute();
-			 return $stm->fetch(PDO::FETCH_BOTH);
-		} catch (Exception $e) 
-		{
-			die($e->getMessage());
-		}
-		 
-	}
-
-
+    public function Eliminar(int $id, int $administrador): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $cuenta = $this->CuentaParaModificar($id);
+            if ((int) ($cuenta['id_user'] ?? 0) === $administrador) {
+                throw new DomainException('No puedes eliminar tu propia cuenta.');
+            }
+            $this->pdo->prepare('DELETE FROM usuario WHERE idUsuario = ?')->execute([$id]);
+            $this->pdo->prepare('DELETE FROM tblusuario WHERE idUsuario = ?')->execute([$id]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 }

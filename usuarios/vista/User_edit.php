@@ -1,76 +1,74 @@
 <?php
-	error_reporting(E_ERROR | E_PARSE); // Desactiva la notificación y warnings de error en php.
+$perfil = $datos['perfil'];
+$requiereClave = empty($perfil['id_user']);
+$campos = [
+    'documento' => ['Documento', 'text', true],
+    'nombre' => ['Nombre', 'text', true],
+    'apellido' => ['Apellido', 'text', true],
+    'tipo' => ['Tipo de documento', 'text', false],
+    'telefono' => ['Teléfono', 'tel', false],
+    'edad' => ['Edad', 'number', false],
+    'tipoT' => ['Tipo de trabajador', 'text', false],
+    'email' => ['Correo electrónico', 'email', true]
+];
 ?>
-         <?php 
-            $usuario = null;
-              if (isset($_SESSION["usuarioInventario"]))
-              {
-                $usuario = $_SESSION["usuarioInventario"];
-                    if ($usuario->nivel == "U") 
-                        {
-                                echo "hola usuario";
-                                 include_once 'menu_principal/vista/Menu_Usuarios.php'; 
-                        }  
-
-                   if ($usuario->nivel == "F") 
-                        {
-                                echo "hola Fiscalizador";
-                                include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
-                        } 
-               }               
-         ?> 
-
-
 <div class="container-fluid">
+    <h2><?= $datos['id'] ? 'Editar usuario' : 'Crear usuario' ?></h2>
+    <?php if ($aviso): ?>
+        <div class="alert alert-<?= $h($aviso['tipo']) ?>" role="alert"><?= $h($aviso['mensaje']) ?></div>
+    <?php endif; ?>
 
-<div class="col-md-4">
-    <form id="frm-alumno" action="handler.php?c=usuarios&a=Guardar" method="post" enctype="multipart/form-data">
-    <h3><span class="glyphicon glyphicon-paperclip"></span> Datos Personales: </h3>
+    <form action="?c=usuarios&amp;a=Guardar" method="post" style="max-width: 720px">
+        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+        <input type="hidden" name="idUsuario" value="<?= (int) $datos['id'] ?>">
 
-    <input type="hidden" name ="idUsuario"value="<?php echo $vte->idUsuario?>">
-
-    <div class="row">
         <div class="row">
-            <div class="col-xs-8 col-sm-9 col-md-9">
-               <input type="text" class="form-control" name="Cedula" placeholder="Cedula:" value="<?php echo $vte->rut; ?>">
+            <?php foreach ($campos as $campo => [$texto, $tipo, $obligatorio]): ?>
+                <div class="col-sm-6 form-group">
+                    <label for="usuario-<?= $h($campo) ?>"><?= $h($texto) ?></label>
+                    <input id="usuario-<?= $h($campo) ?>" name="<?= $h($campo) ?>" type="<?= $h($tipo) ?>"
+                           class="form-control" value="<?= $h($perfil[$campo] ?? '') ?>"
+                           <?= $obligatorio ? 'required' : '' ?>
+                           <?= $campo === 'edad' ? 'min="0" max="130"' : '' ?>>
+                </div>
+            <?php endforeach; ?>
+
+            <div class="col-sm-6 form-group">
+                <label for="usuario-genero">Género</label>
+                <select id="usuario-genero" name="genero" class="form-control">
+                    <option value="">Sin especificar</option>
+                    <?php
+                    $generos = ['F' => 'Femenino', 'M' => 'Masculino'];
+                    $generoActual = $perfil['genero'] ?? '';
+                    if ($generoActual !== '' && !isset($generos[$generoActual])) {
+                        $generos[$generoActual] = $generoActual;
+                    }
+                    ?>
+                    <?php foreach ($generos as $valor => $nombre): ?>
+                        <option value="<?= $h($valor) ?>" <?= $generoActual === $valor ? 'selected' : '' ?>><?= $h($nombre) ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
 
-        </div> 
-               <input type='text'   class='form-control'  name='Nombre'   placeholder="Nombre:"   value="<?php echo $vte->nombre; ?>"><br>
-               <input type='text'   class='form-control'  name='Apellido' placeholder="Apellido:" value="<?php echo $vte->apellido; ?>"><br> 
-               <input type="date"   class='form-control'  name="FechaNacimiento"  placeholder="fecha de nacimiento" value="<?php echo $vte->fechacrea; ?>">
-               <input type="hidden" class='form-control'  name="Fechacrea"                        value="<?php echo date("Y-m-d");?>">
-                <br>
-                <select name="genero" id="option" class="form-control">
-                    <option value="">Genero:</option>
-                    <option <?php echo $alm->genero == F ? 'selected' : ''; ?> value="F">Femenino</option>
-                    <option <?php echo $alm->genero == M ? 'selected' : ''; ?> value="M">Masculino</option>
+            <div class="col-sm-6 form-group">
+                <label for="usuario-nivel">Nivel</label>
+                <select id="usuario-nivel" name="nivel" class="form-control" required>
+                    <?php foreach ($niveles as $valor => $nombre): ?>
+                        <option value="<?= $h($valor) ?>" <?= ($perfil['nivel'] ?? 'U') === $valor ? 'selected' : '' ?>><?= $h($nombre) ?></option>
+                    <?php endforeach; ?>
                 </select>
-       
-         
-        
-    </div>
+            </div>
+
+            <div class="col-sm-12 form-group">
+                <label for="usuario-clave"><?= $requiereClave ? 'Contraseña' : 'Nueva contraseña' ?></label>
+                <input type="password" id="usuario-clave" name="clave" class="form-control"
+                       autocomplete="new-password" <?= $requiereClave ? 'required' : '' ?>>
+                <?php if (!$requiereClave): ?>
+                    <p class="help-block">Déjala vacía para conservar la contraseña actual.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Guardar</button>
+        <a class="btn btn-default" href="?c=usuarios&amp;a=menuUsuario">Cancelar</a>
+    </form>
 </div>
-
-
-    <div class="col-md-4">
-        <h3><span class="glyphicon glyphicon-user"></span> Datos de Usuario:</h3>
-        <input type='text' id='email' class='form-control' name='Email' placeholder="E-mail:" value="<?php echo $alm->email; ?>"><br>
-        <input type='password' id='password' class='form-control' name='Password' placeholder="Clave:"  value="<?php echo $alm->password; ?>"><br>
-    </div>
-
-    <div class="col-md-12" align="center"><br>
-         <input type="submit"  id="Registrar" class="btn btn-lg btn-default" value='Registrar'/>
-         <input type="button"  class="btn btn-lg btn-default" name="Cancelar" value="Cancelar" onClick="location.href='?c=usuarios&a=menuUsuario'">
-    </div> 
-
-</form>
-</div>  
-
-</div>
- 
-
-       
-
-
-

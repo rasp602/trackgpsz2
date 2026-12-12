@@ -1,66 +1,135 @@
 <?php
-require_once 'usuarios/modelo/usuarios.php';
 
-class UsuariosController{
-    
-    private $model;
-    
-    public function __CONSTRUCT(){
-        $this->model = new Usuarios();
-    }
-    
-        public function menuUsuario(){
-        require_once 'includes/header.php';
-        require_once 'usuarios/vista/User_list.php';
-        require_once 'includes/footer.php';
-    }
+require_once __DIR__ . '/../modelo/usuarios.php';
 
-    
-    public function Crud(){
-        $vte = new Usuarios();
-        
-        if(isset($_REQUEST['idUsuario'])){
-            $vte = $this->model->Obtener($_REQUEST['idUsuario']);
+class UsuariosController
+{
+    private Usuarios $model;
+    private int $administrador;
+    private const LISTA = 'handler.php?c=usuarios&a=menuUsuario';
+    private const NIVELES = ['U' => 'Usuario', 'F' => 'Fiscalizador', 'T' => 'Operador', 'A' => 'Administrador'];
+
+    public function __construct()
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
         }
-        
-        require_once 'includes/header.php';
-        require_once 'usuarios/vista/User_edit.php';
-        require_once 'includes/footer.php';
+        $sesion = $_SESSION['usuarioInventario'] ?? null;
+        $this->administrador = (int) ($sesion->id_user ?? 0);
+        if (!$this->administrador || ($sesion->nivel ?? '') !== 'A') {
+            http_response_code(403);
+            exit('Acceso reservado a administradores.');
+        }
+        $this->model = new Usuarios();
+        if (!$this->model->AdministradorActivo($this->administrador)) {
+            http_response_code(403);
+            exit('Acceso reservado a administradores.');
+        }
+        $_SESSION['usuarios_csrf'] ??= bin2hex(random_bytes(32));
     }
 
-
-    
-    public function Guardar(){
-        $vte = new Usuarios();
-        
-
-        $vte->idUsuario = $_REQUEST['idUsuario'];
-        $vte->Tipo = $_REQUEST['Tipo'];
-        $vte->Cedula = $_REQUEST['Cedula'];
-        $vte->Nombre = $_REQUEST['Nombre'];
-        $vte->Apellido = $_REQUEST['Apellido'];
-        $vte->Fechacrea = $_REQUEST['Fechacrea'];
-        $vte->Genero = $_REQUEST['Genero'];        
-        $vte->edad = $_REQUEST['edad'];
-        $vte->tipoT = $_REQUEST['tipoT'];  
-        $vte->telefono = $_REQUEST['telefono'];
-        $vte->Email = $_REQUEST['Email'];   
-        $vte->Password = $_REQUEST['Password'];
-        $vte->Nivel = $_REQUEST['Nivel'];   
-               
-
-       $this->model->Registrar($vte);
-        
-       
-     header('Location:?c=usuarios&a=menuUser');
-    }
-    
-    public function Eliminar(){
-        $this->model->Eliminar($_REQUEST['idUsuario']);
-        header('Location:?c=usuarios&a=menuUser');
+    private function vista(string $archivo, array $datos = []): void
+    {
+        $niveles = self::NIVELES;
+        $csrf = $_SESSION['usuarios_csrf'];
+        $aviso = $_SESSION['usuarios_aviso'] ?? null;
+        unset($_SESSION['usuarios_aviso']);
+        $h = static fn ($valor): string => htmlspecialchars((string) $valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        require 'includes/header.php';
+        require __DIR__ . '/../vista/' . $archivo;
+        require 'includes/footer.php';
     }
 
+    public function menuUsuario(): void
+    {
+        $buscar = trim(is_string($_GET['buscar'] ?? null) ? $_GET['buscar'] : '');
+        $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
+        try {
+            $datos = $this->model->Listar($buscar, $pagina);
+        } catch (PDOException $e) {
+            error_log('Usuarios listado: ' . $e->getMessage());
+            $datos = ['filas' => [], 'total' => 0, 'pagina' => 1, 'paginas' => 1,
+                'error' => 'No se pudo consultar la lista de usuarios.'];
+        }
+        $datos['buscar'] = $buscar;
+        $this->vista('User_list.php', $datos);
+    }
 
+    public function menuUser(): void
+    {
+        $this->menuUsuario();
+    }
 
+    public function Crud(): void
+    {
+        $id = max(0, (int) ($_GET['idUsuario'] ?? 0));
+        $perfil = $id ? $this->model->Obtener($id) : [];
+        if ($perfil === null) {
+            $this->redirigir('El usuario ya no existe.', 'warning');
+        }
+        $this->vista('User_edit.php', ['perfil' => $perfil, 'id' => $id]);
+    }
 
+    private function validarPost(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Método no permitido.');
+        }
+        $token = $_POST['csrf'] ?? '';
+        if (!is_string($token) || !hash_equals($_SESSION['usuarios_csrf'], $token)) {
+            http_response_code(403);
+            exit('Solicitud inválida. Recarga la página y vuelve a intentar.');
+        }
+    }
+
+    public function Guardar(): void
+    {
+        $this->validarPost();
+        $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
+        $datos = [];
+        foreach (['documento', 'nombre', 'apellido', 'email', 'nivel', 'tipo', 'genero', 'edad', 'tipoT', 'telefono'] as $campo) {
+            $datos[$campo] = is_string($_POST[$campo] ?? null) ? trim($_POST[$campo]) : '';
+        }
+        $datos['edad'] = $datos['edad'] === '' ? 0 : (int) $datos['edad'];
+        $datos['clave'] = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
+        $retorno = 'handler.php?c=usuarios&a=Crud' . ($id ? '&idUsuario=' . $id : '');
+        try {
+            if ($datos['documento'] === '' || $datos['nombre'] === '' || $datos['apellido'] === ''
+                || !filter_var($datos['email'], FILTER_VALIDATE_EMAIL)
+                || !isset(self::NIVELES[$datos['nivel']])) {
+                throw new DomainException('Completa documento, nombre, apellido, correo válido y nivel.');
+            }
+            $this->model->Guardar($id, $datos, $this->administrador);
+            $this->redirigir($id ? 'Usuario actualizado.' : 'Usuario creado.', 'success');
+        } catch (DomainException $e) {
+            $this->redirigir($e->getMessage(), 'warning', $retorno);
+        } catch (PDOException $e) {
+            error_log('Usuarios guardar: ' . $e->getMessage());
+            $this->redirigir('No se pudo guardar el usuario. Revisa el correo y los datos del perfil.', 'danger', $retorno);
+        }
+    }
+
+    public function Eliminar(): void
+    {
+        $this->validarPost();
+        $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
+        try {
+            $this->model->Eliminar($id, $this->administrador);
+            $this->redirigir('Usuario eliminado.', 'success');
+        } catch (DomainException $e) {
+            $this->redirigir($e->getMessage(), 'warning');
+        } catch (PDOException $e) {
+            error_log('Usuarios eliminar: ' . $e->getMessage());
+            $this->redirigir('No se pudo eliminar el usuario. Revisa si tiene registros asociados.', 'danger');
+        }
+    }
+
+    private function redirigir(string $mensaje, string $tipo, string $ruta = self::LISTA): void
+    {
+        $_SESSION['usuarios_aviso'] = ['mensaje' => $mensaje, 'tipo' => $tipo];
+        header('Location: ' . $ruta, true, 303);
+        exit;
+    }
 }
