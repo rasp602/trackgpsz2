@@ -22,7 +22,7 @@ function subirimagen()
 
 
 <div class="container-fluid">
-         <?php 
+      <?php 
             $usuario = null;
               if (isset($_SESSION["usuarioInventario"]))
               {
@@ -33,13 +33,19 @@ function subirimagen()
                                  include_once 'menu_principal/vista/Menu_Usuarios.php'; 
                         }  
 
+                                    if ($usuario->nivel == "A") 
+                        {
+                                echo "hola usuario";
+                                 include_once 'menu_principal/vista/Menu_admin.php'; 
+                        }  
                    if ($usuario->nivel == "F") 
                         {
                                 echo "hola Fiscalizador";
                                 include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
                         } 
                }               
-         ?>  
+         ?>   
+
   <?php $cliente=$usuario->id_user;?>       
 
   <div class="row">
