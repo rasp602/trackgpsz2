@@ -74,7 +74,7 @@ class Usuarios
         if (!$consulta->fetchColumn()) {
             throw new DomainException('El usuario ya no existe.');
         }
-        $consulta = $this->pdo->prepare('SELECT id_user, nivel FROM usuario WHERE idUsuario = ? FOR UPDATE');
+        $consulta = $this->pdo->prepare('SELECT id_user, nivel, email FROM usuario WHERE idUsuario = ? FOR UPDATE');
         $consulta->execute([$id]);
         $cuentas = $consulta->fetchAll(PDO::FETCH_ASSOC);
         if (count($cuentas) > 1) {
@@ -83,17 +83,106 @@ class Usuarios
         return $cuentas[0] ?? null;
     }
 
+    public function PersonasDisponibles(): array
+    {
+        $documento = $this->documento();
+        return $this->pdo->query(
+            "SELECT p.idPersona, p.cedulaPersona, p.nombre1Persona, p.apellido1Persona, p.emailPersona
+             FROM persona p
+             WHERE NOT EXISTS (
+                   SELECT 1 FROM usuario u
+                   WHERE u.idPersona = p.idPersona OR u.email = TRIM(p.emailPersona)
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM tblusuario t JOIN usuario u ON u.idUsuario = t.idUsuario
+                   WHERE t.$documento = CAST(p.cedulaPersona AS CHAR)
+               )
+             ORDER BY p.nombre1Persona, p.apellido1Persona, p.idPersona"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function CrearDesdePersona(int $idPersona, string $nivel, string $clave): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $consulta = $this->pdo->prepare(
+                'SELECT cedulaPersona, nombre1Persona, apellido1Persona, emailPersona
+                 FROM persona WHERE idPersona = ? FOR UPDATE'
+            );
+            $consulta->execute([$idPersona]);
+            $persona = $consulta->fetch(PDO::FETCH_ASSOC);
+            if (!$persona) {
+                throw new DomainException('Selecciona una persona existente.');
+            }
+
+            $email = trim((string) $persona['emailPersona']);
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new DomainException('Corrige el correo de la persona en el módulo Personas.');
+            }
+            $documento = trim((string) $persona['cedulaPersona']);
+            if ($documento === '') {
+                throw new DomainException('Completa la cédula de la persona en el módulo Personas.');
+            }
+            $consulta = $this->pdo->prepare('SELECT id_user FROM usuario WHERE idPersona = ? OR email = ? FOR UPDATE');
+            $consulta->execute([$idPersona, $email]);
+            if ($consulta->fetchColumn()) {
+                throw new DomainException('La persona o su correo ya tiene una cuenta.');
+            }
+
+            $campo = $this->documento();
+            $consulta = $this->pdo->prepare("SELECT idUsuario FROM tblusuario WHERE $campo = ? FOR UPDATE");
+            $consulta->execute([$documento]);
+            $perfiles = $consulta->fetchAll(PDO::FETCH_COLUMN);
+            if (count($perfiles) > 1) {
+                throw new DomainException('Hay varios perfiles con esa cédula. Revisa las asociaciones existentes.');
+            }
+
+            if ($perfiles) {
+                $idUsuario = (int) $perfiles[0];
+                if ($this->CuentaParaModificar($idUsuario)) {
+                    throw new DomainException('El perfil con esa cédula ya tiene una cuenta.');
+                }
+            } else {
+                $campos = [$campo, 'nombre', 'apellido'];
+                $valores = [$documento, $persona['nombre1Persona'], $persona['apellido1Persona']];
+                if (in_array('fechacrea', $this->columnas, true)) {
+                    $campos[] = 'fechacrea';
+                    $valores[] = date('Y-m-d');
+                }
+                $lista = implode(', ', $campos);
+                $marcas = implode(', ', array_fill(0, count($campos), '?'));
+                $this->pdo->prepare("INSERT INTO tblusuario ($lista) VALUES ($marcas)")->execute($valores);
+                $idUsuario = (int) $this->pdo->lastInsertId();
+            }
+
+            // El inicio de sesión existente compara SHA-1.
+            $consulta = $this->pdo->prepare(
+                'INSERT INTO usuario (email, password, nivel, idUsuario, idPersona) VALUES (?, ?, ?, ?, ?)'
+            );
+            $consulta->execute([$email, sha1($clave), $nivel, $idUsuario, $idPersona]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function Guardar(int $id, array $datos, int $administrador): void
     {
         $this->pdo->beginTransaction();
         try {
-            $cuenta = $id ? $this->CuentaParaModificar($id) : null;
+            $cuenta = $this->CuentaParaModificar($id);
             $idCuenta = (int) ($cuenta['id_user'] ?? 0);
             if ($idCuenta === $administrador && $datos['nivel'] !== 'A') {
                 throw new DomainException('Tu cuenta debe conservar el nivel Administrador.');
             }
-            if (!$idCuenta && $datos['clave'] === '') {
-                throw new DomainException('Ingresa una contraseña para crear la cuenta.');
+            if (!$idCuenta) {
+                throw new DomainException('Para asignar una cuenta, usa Crear usuario y selecciona la persona.');
+            }
+            if ($datos['email'] !== $cuenta['email'] && !filter_var($datos['email'], FILTER_VALIDATE_EMAIL)) {
+                throw new DomainException('Ingresa un correo válido.');
             }
 
             $repetido = $this->pdo->prepare('SELECT 1 FROM usuario WHERE email = ? AND id_user <> ? LIMIT 1');
@@ -110,32 +199,16 @@ class Usuarios
                 }
             }
 
-            if ($id) {
-                $partes = array_map(static fn ($campo) => "`$campo` = ?", array_keys($perfil));
-                $consulta = $this->pdo->prepare('UPDATE tblusuario SET ' . implode(', ', $partes) . ' WHERE idUsuario = ?');
-                $consulta->execute([...array_values($perfil), $id]);
-            } else {
-                if (in_array('fechacrea', $this->columnas, true)) {
-                    $perfil['fechacrea'] = date('Y-m-d');
-                }
-                $nombres = '`' . implode('`, `', array_keys($perfil)) . '`';
-                $marcas = implode(', ', array_fill(0, count($perfil), '?'));
-                $consulta = $this->pdo->prepare("INSERT INTO tblusuario ($nombres) VALUES ($marcas)");
-                $consulta->execute(array_values($perfil));
-                $id = (int) $this->pdo->lastInsertId();
-            }
+            $partes = array_map(static fn ($campo) => "`$campo` = ?", array_keys($perfil));
+            $consulta = $this->pdo->prepare('UPDATE tblusuario SET ' . implode(', ', $partes) . ' WHERE idUsuario = ?');
+            $consulta->execute([...array_values($perfil), $id]);
 
             // El inicio de sesión existente compara SHA-1.
             $clave = $datos['clave'] === '' ? null : sha1($datos['clave']);
-            if ($idCuenta) {
-                $consulta = $this->pdo->prepare(
-                    'UPDATE usuario SET email = ?, nivel = ?, password = COALESCE(?, password) WHERE id_user = ?'
-                );
-                $consulta->execute([$datos['email'], $datos['nivel'], $clave, $idCuenta]);
-            } else {
-                $consulta = $this->pdo->prepare('INSERT INTO usuario (email, password, nivel, idUsuario) VALUES (?, ?, ?, ?)');
-                $consulta->execute([$datos['email'], $clave, $datos['nivel'], $id]);
-            }
+            $consulta = $this->pdo->prepare(
+                'UPDATE usuario SET email = ?, nivel = ?, password = COALESCE(?, password) WHERE id_user = ?'
+            );
+            $consulta->execute([$datos['email'], $datos['nivel'], $clave, $idCuenta]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {

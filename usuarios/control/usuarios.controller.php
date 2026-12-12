@@ -74,7 +74,17 @@ class UsuariosController
     {
         $this->validarAdministrador();
         $id = max(0, (int) ($_GET['idUsuario'] ?? 0));
-        $perfil = $id ? $this->model->Obtener($id) : [];
+        if (!$id) {
+            try {
+                $personas = $this->model->PersonasDisponibles();
+            } catch (PDOException $e) {
+                error_log('Usuarios personas disponibles: ' . $e->getMessage());
+                $this->redirigir('No se pudo consultar Personas. Verifica la migración de usuario.idPersona.', 'danger');
+            }
+            $this->vista('User_add.php', ['personas' => $personas]);
+            return;
+        }
+        $perfil = $this->model->Obtener($id);
         if ($perfil === null) {
             $this->redirigir('El usuario ya no existe.', 'warning');
         }
@@ -116,13 +126,21 @@ class UsuariosController
         $datos['clave'] = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
         $retorno = 'handler.php?c=usuarios&a=Crud' . ($id ? '&idUsuario=' . $id : '');
         try {
+            if (!$id) {
+                $idPersona = filter_var($_POST['idPersona'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if (!$idPersona || !isset(self::NIVELES[$datos['nivel']]) || trim($datos['clave']) === '') {
+                    throw new DomainException('Selecciona la persona, el nivel y una contraseña.');
+                }
+                $this->model->CrearDesdePersona($idPersona, $datos['nivel'], $datos['clave']);
+                $this->redirigir('Usuario creado.', 'success');
+            }
             if ($datos['documento'] === '' || $datos['nombre'] === '' || $datos['apellido'] === ''
-                || !filter_var($datos['email'], FILTER_VALIDATE_EMAIL)
+                || $datos['email'] === ''
                 || !isset(self::NIVELES[$datos['nivel']])) {
-                throw new DomainException('Completa documento, nombre, apellido, correo válido y nivel.');
+                throw new DomainException('Completa documento, nombre, apellido, correo o identificador, y nivel.');
             }
             $this->model->Guardar($id, $datos, $this->idCuenta);
-            $this->redirigir($id ? 'Usuario actualizado.' : 'Usuario creado.', 'success');
+            $this->redirigir('Usuario actualizado.', 'success');
         } catch (DomainException $e) {
             $this->redirigir($e->getMessage(), 'warning', $retorno);
         } catch (PDOException $e) {

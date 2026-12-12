@@ -9,7 +9,7 @@ $campos = [
     'telefono' => ['Teléfono', 'tel', false],
     'edad' => ['Edad', 'number', false],
     'tipoT' => ['Tipo de trabajador', 'text', false],
-    'email' => ['Correo electrónico', 'email', true]
+    'email' => ['Correo o identificador de acceso', 'text', true]
 ];
 ?>
 <div class="container-fluid">
