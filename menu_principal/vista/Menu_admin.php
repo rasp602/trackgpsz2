@@ -342,7 +342,7 @@ if (!isset($_SESSION['usuarioInventario']))
           </li>
 
       
-      </div>
+      
       
 <!--          <li class="nav-header">EXAMPLES</li>
 
@@ -520,7 +520,7 @@ if (!isset($_SESSION['usuarioInventario']))
     <!-- /.content -->
 
   <!-- /.content-wrapper -->
-  
+  </div>
 
 <script type="text/javascript">
             /*
