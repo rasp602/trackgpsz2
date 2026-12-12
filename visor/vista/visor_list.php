@@ -4,56 +4,18 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.4.1/css/bootstrap-datepicker3.css"/>
 
 <div class="container-fluid">
-         <?php 
-            $usuario = null;
-              if (isset($_SESSION["usuarioInventario"]))
-              {
-                $usuario = $_SESSION["usuarioInventario"];
-                    if ($usuario->nivel == "U") 
-                        {
-                         
-                                 include_once 'menu_principal/vista/Menu_sincantidades_usuarios.php'; 
-                        }  
-
-                                   if ($usuario->nivel == "A") 
-                        {
-                         
-                                 include_once 'menu_principal/vista/Menu_sincantidades.php'; 
-                        }  
-
-                   if ($usuario->nivel == "F") 
-                        {
-                              
-                                include_once 'menu_principal/vista/Menu_Fiscalizador.php';   
-                        } 
-               }               
-         ?> 
-     
-
-
-
-
-<div class="row">
-    <input type="hidden" name="id_user" id="id_user" value=" 
-     <?php session_start();
-      if (isset($_SESSION['usuario'])) {
-          $usuario = $_SESSION['usuario'];
-          $cliente = $usuario->id_user;
-      }
-    ?>">
-
- 
+    <?php
+    $usuario = $_SESSION['usuarioInventario'];
+    $menus = [
+        'A' => 'Menu_sincantidades.php',
+        'F' => 'Menu_Fiscalizador.php',
+        'U' => 'Menu_sincantidades_usuarios.php',
+    ];
+    include_once 'menu_principal/vista/' . $menus[$cuenta['nivel']];
+    ?>
+    <div class="row">
+        <iframe src="<?= $esPropietario ? '/gps/propietarios' : '/gps/' ?>"
+                title="<?= $esPropietario ? 'Visor de mis buses' : 'Visor de flota' ?>"
+                width="100%" height="900" frameborder="0"></iframe>
     </div>
-
-   <div class="row">
-  <iframe
-    src="https://trackgpsz1.com/gps/"
-    width="100%"
-    height="900"
-    frameborder="0">
-</iframe>
-
 </div>
-
-
-
