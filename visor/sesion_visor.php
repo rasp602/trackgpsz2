@@ -2,7 +2,7 @@
 
 require_once dirname(__DIR__) . '/bd/database.php';
 
-function cuentaVisorActual(): ?array
+function cuentaVisorActual(?PDO $pdo = null): ?array
 {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();
@@ -13,7 +13,7 @@ function cuentaVisorActual(): ?array
         return null;
     }
 
-    $pdo = Database::Conectar();
+    $pdo ??= Database::Conectar();
     $consulta = $pdo->prepare('SELECT id_user, nivel, idPersona FROM usuario WHERE id_user = ?');
     $consulta->execute([$idCuenta]);
 

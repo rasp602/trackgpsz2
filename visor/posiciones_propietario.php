@@ -6,7 +6,8 @@ header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: private, no-store');
 
 try {
-    $cuenta = cuentaVisorActual();
+    $pdo = Database::Conectar();
+    $cuenta = cuentaVisorActual($pdo);
     if (!$cuenta) {
         http_response_code(401);
         echo json_encode(['error' => 'La sesión ha expirado.']);
@@ -23,7 +24,6 @@ try {
         return;
     }
 
-    $pdo = Database::Conectar();
     $consulta = $pdo->prepare(
         "SELECT r.idregistro, r.imei, r.lat, r.lon, r.fecha, COALESCE(r.vel, 0) AS vel,
                 b.numeroBus, CONCAT('Bus ', b.numeroBus) AS descripcion
@@ -36,7 +36,7 @@ try {
          JOIN registro r ON r.idregistro = (
              SELECT registroGps.idregistro
              FROM registro registroGps
-             WHERE registroGps.imei = d.imei
+             WHERE registroGps.imei = bd.imei
              ORDER BY registroGps.idregistro DESC
              LIMIT 1
          )
