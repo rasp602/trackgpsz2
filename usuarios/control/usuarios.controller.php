@@ -61,6 +61,17 @@ class UsuariosController
 
     public function menuUsuario(): void
     {
+        if ($this->nivelActual === 'U') {
+            header('Cache-Control: private, no-store');
+            $cuenta = $this->model->CuentaPropietario($this->idCuenta);
+            if ($cuenta === null) {
+                http_response_code(403);
+                exit('Esta cuenta ya no tiene acceso al panel de propietario.');
+            }
+            $this->vista('Mi_cuenta.php', ['cuenta' => $cuenta]);
+            return;
+        }
+
         $buscar = trim(is_string($_GET['buscar'] ?? null) ? $_GET['buscar'] : '');
         $pagina = max(1, (int) ($_GET['pagina'] ?? 1));
         try {
@@ -113,7 +124,6 @@ class UsuariosController
 
     private function validarPost(): void
     {
-        $this->validarAdministrador();
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             http_response_code(405);
             header('Allow: POST');
@@ -126,8 +136,42 @@ class UsuariosController
         }
     }
 
+    public function CambiarMiClave(): void
+    {
+        if ($this->nivelActual !== 'U') {
+            http_response_code(403);
+            exit('Esta opción corresponde al panel de propietario.');
+        }
+        $this->validarPost();
+
+        $actual = $_POST['clave_actual'] ?? null;
+        $nueva = $_POST['clave_nueva'] ?? null;
+        $confirmacion = $_POST['clave_confirmacion'] ?? null;
+        if (!is_string($actual) || !is_string($nueva) || !is_string($confirmacion)
+            || $actual === '' || trim($nueva) === '') {
+            $this->redirigir('Completa los tres campos de contraseña.', 'warning');
+        }
+        if ($nueva !== $confirmacion) {
+            $this->redirigir('La nueva contraseña y su confirmación deben coincidir.', 'warning');
+        }
+        if ($actual === $nueva) {
+            $this->redirigir('Elige una contraseña diferente de la actual.', 'warning');
+        }
+
+        try {
+            $this->model->CambiarClavePropietario($this->idCuenta, $actual, $nueva);
+            $this->redirigir('Tu contraseña se actualizó.', 'success');
+        } catch (DomainException $e) {
+            $this->redirigir($e->getMessage(), 'warning');
+        } catch (PDOException $e) {
+            error_log('Usuarios cambio de contraseña: ' . $e->getMessage());
+            $this->redirigir('No se pudo cambiar la contraseña. Intenta nuevamente.', 'danger');
+        }
+    }
+
     public function Guardar(): void
     {
+        $this->validarAdministrador();
         $this->validarPost();
         $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
         $datos = [];
@@ -160,6 +204,7 @@ class UsuariosController
 
     public function Eliminar(): void
     {
+        $this->validarAdministrador();
         $this->validarPost();
         $id = max(0, (int) ($_POST['idUsuario'] ?? 0));
         try {

@@ -28,6 +28,37 @@ class Usuarios
         return is_string($nivel) ? $nivel : null;
     }
 
+    public function CuentaPropietario(int $idCuenta): ?array
+    {
+        $consulta = $this->pdo->prepare(
+            "SELECT email, nivel FROM usuario WHERE id_user = ? AND nivel = 'U'"
+        );
+        $consulta->execute([$idCuenta]);
+        return $consulta->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function CambiarClavePropietario(int $idCuenta, string $actual, string $nueva): void
+    {
+        $consulta = $this->pdo->prepare(
+            "SELECT password FROM usuario WHERE id_user = ? AND nivel = 'U'"
+        );
+        $consulta->execute([$idCuenta]);
+        $guardada = $consulta->fetchColumn();
+
+        // Conserva el formato que utiliza el inicio de sesión existente.
+        if (!is_string($guardada) || !hash_equals($guardada, sha1($actual))) {
+            throw new DomainException('La contraseña actual no es correcta.');
+        }
+
+        $consulta = $this->pdo->prepare(
+            "UPDATE usuario SET password = ? WHERE id_user = ? AND nivel = 'U' AND password = ?"
+        );
+        $consulta->execute([sha1($nueva), $idCuenta, $guardada]);
+        if ($consulta->rowCount() !== 1) {
+            throw new DomainException('No se guardó el cambio. Revisa la contraseña actual y vuelve a intentar.');
+        }
+    }
+
     public function Listar(string $buscar = '', int $pagina = 1): array
     {
         $campo = $this->documento();
