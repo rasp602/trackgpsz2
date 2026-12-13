@@ -31,12 +31,12 @@ class Menu_principalController{
             require_once 'menu_principal/vista/Menu_Fiscalizador.php';
             require_once 'includes/footer.php';
         }
-        public function menu_trabajador(){
+        public function menu_conductor(){
         $consulta = new Persona();
         
         $consulta=$this->model->Personas();
             require_once 'includes/header.php';      
-            require_once 'menu_principal/vista/Menu_Trabajador.php';
+            require_once 'menu_principal/vista/Menu_Conductor.php';
             require_once 'includes/footer.php';
         }
 

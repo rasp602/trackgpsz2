@@ -44,10 +44,10 @@ class LoginController{
                 header("Location: ?c=menu_principal&a=menu_fiscalizador");
         }
 
-        if ($nivel->nivel == "T") {
+        if ($nivel->nivel == "C") {
                 session_start();
                 $_SESSION["usuarioInventario"] = $operador;
-                header("Location: ?c=ingreso&a=miIngreso");
+                header("Location: ?c=menu_principal&a=menu_conductor");
         }
 
         elseif ($nivel->nivel == "U") {
