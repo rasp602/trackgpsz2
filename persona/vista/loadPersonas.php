@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/../modelo/acceso_persona.php';
+[, $cuentaPersonas] = sesionPersonas();
+exigirGestionPersonas($cuentaPersonas);
+
 /*
 * Script: Cargar datos de lado del servidor con PHP y MySQL
 * Autor: Marco Robles

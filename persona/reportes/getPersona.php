@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/../modelo/acceso_persona.php';
+[, $cuentaPersonas] = sesionPersonas();
+exigirGestionPersonas($cuentaPersonas);
+
 include_once '../../bd/conexionLocal.php';
 $id=$_REQUEST['id'];
 
