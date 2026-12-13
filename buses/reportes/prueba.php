@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+<?php
+require_once __DIR__ . '/../modelo/acceso_buses.php';
+[, $cuentaBuses] = sesionBuses();
+exigirAccesoAdministrativoBuses($cuentaBuses);
+?><!DOCTYPE html>
 <html>
 <head>
     <title>Listado de Personas</title>

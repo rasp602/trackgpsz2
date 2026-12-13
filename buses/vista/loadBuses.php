@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/../modelo/acceso_buses.php';
+[, $cuentaBuses] = sesionBuses();
+exigirAccesoAdministrativoBuses($cuentaBuses);
+
 require '../../bd/config.php';
 
 header('Content-Type: application/json; charset=utf-8');

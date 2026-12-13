@@ -1,17 +1,25 @@
 <?php
 require_once 'buses/modelo/buses.php';
+require_once __DIR__ . '/../modelo/acceso_buses.php';
 
 class BusesController
 {
     private $model;
+    private $pdoSesion;
+    private $cuenta;
 
     public function __CONSTRUCT()
     {
-        $this->model = new Buses();
+        [$this->pdoSesion, $this->cuenta] = sesionBuses();
+        if ($this->cuenta['nivel'] !== 'U') {
+            exigirAccesoAdministrativoBuses($this->cuenta);
+            $this->model = new Buses();
+        }
     }
 
     public function menuTotales()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         require_once 'includes/header_buses.php';
         require_once 'buses/vista/buses_total.php';
         require_once 'includes/footer.php';
@@ -19,13 +27,29 @@ class BusesController
 
     public function menuBuses()
     {
+        if ($this->cuenta['nivel'] === 'U') {
+            $this->misBuses();
+            return;
+        }
+
         require_once 'includes/header_buses.php';
         require_once 'buses/vista/buses_list.php';
         require_once 'includes/footer.php';
     }
 
+    public function misBuses()
+    {
+        $buses = cargarBusesPropietario($this->pdoSesion, $this->cuenta);
+        $sinVinculo = (int) $this->cuenta['idPersona'] <= 0;
+        require_once 'includes/header_buses.php';
+        require_once 'menu_principal/vista/Menu_Usuarios.php';
+        require_once __DIR__ . '/../vista/mis_buses.php';
+        require_once 'includes/footer.php';
+    }
+
     public function visorOnline()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         require_once 'includes/header_visorOnline.php';
         require_once 'buses/vista/buses_visorOnline.php';
         require_once 'includes/footer.php';
@@ -33,6 +57,7 @@ class BusesController
 
     public function Crud()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $vte = new Buses();
 
         if (isset($_REQUEST['idBus']) && intval($_REQUEST['idBus']) > 0) {
@@ -46,6 +71,7 @@ class BusesController
 
     public function Crud1()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $idBus = isset($_REQUEST['idBus']) ? intval($_REQUEST['idBus']) : 0;
 
         if ($idBus <= 0) {
@@ -67,6 +93,7 @@ class BusesController
 
     public function Crud2()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $vte = new Buses();
 
         if (isset($_REQUEST['idBus']) && intval($_REQUEST['idBus']) > 0) {
@@ -80,6 +107,7 @@ class BusesController
 
     public function CrudRepetido()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $vte = new Buses();
 
         if (isset($_REQUEST['idBus']) && intval($_REQUEST['idBus']) > 0) {
@@ -93,6 +121,7 @@ class BusesController
 
     public function Guardar()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $vte = new Buses();
 
         $vte->idBus = isset($_POST['idBus']) ? intval($_POST['idBus']) : 0;
@@ -150,6 +179,7 @@ class BusesController
 
     public function AsignarGps()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $idBus = isset($_POST['idBus']) ? intval($_POST['idBus']) : 0;
         $imei = isset($_POST['imei']) ? trim($_POST['imei']) : '';
         $fechaInicio = isset($_POST['fechaInicio']) && $_POST['fechaInicio'] !== ''
@@ -184,6 +214,7 @@ class BusesController
 
     public function RetirarGps()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $idBusDispositivo = isset($_POST['idBusDispositivo']) ? intval($_POST['idBusDispositivo']) : 0;
         $idBus = isset($_POST['idBus']) ? intval($_POST['idBus']) : 0;
         $fechaFin = isset($_POST['fechaFin']) && $_POST['fechaFin'] !== ''
@@ -216,6 +247,7 @@ class BusesController
 
     public function Eliminar()
     {
+        exigirAccesoAdministrativoBuses($this->cuenta);
         $idBus = isset($_REQUEST['idBus']) ? intval($_REQUEST['idBus']) : 0;
 
         if ($idBus > 0) {

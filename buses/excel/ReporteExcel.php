@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/../modelo/acceso_buses.php';
+[, $cuentaBuses] = sesionBuses();
+exigirAccesoAdministrativoBuses($cuentaBuses);
+
 require __DIR__ . '/../../vendor/autoload.php';
 require '../../bd/conexionLocal.php'; // ← tu conexión
 

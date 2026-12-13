@@ -1,4 +1,8 @@
-<?php     error_reporting(E_ERROR | E_PARSE); // Desactiva la notificación y warnings de error en php. ?>
+<?php
+require_once __DIR__ . '/../modelo/acceso_buses.php';
+[, $cuentaBuses] = sesionBuses();
+exigirAccesoAdministrativoBuses($cuentaBuses);
+     error_reporting(E_ERROR | E_PARSE); // Desactiva la notificación y warnings de error en php. ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

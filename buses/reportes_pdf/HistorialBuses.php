@@ -1,6 +1,9 @@
 <?php
+require_once __DIR__ . '/../modelo/acceso_buses.php';
+[, $cuentaBuses] = sesionBuses();
+exigirAccesoAdministrativoBuses($cuentaBuses);
+
 require('../../fpdf/fpdf.php');
-require('../../bd/database.php');
 require('../../bd/conexionLocal.php');
 
 class PDF extends FPDF
