@@ -9,12 +9,13 @@ class UsuariosController
     private bool $puedeGestionar;
     private string $nivelActual;
     private const LISTA = 'handler.php?c=usuarios&a=menuUsuario';
-    private const NIVELES = ['U' => 'Usuario', 'F' => 'Fiscalizador', 'T' => 'Operador', 'A' => 'Administrador'];
+    private const NIVELES = ['U' => 'Usuario', 'F' => 'Fiscalizador', 'T' => 'Operador', 'A' => 'Administrador', 'C' => 'Conductor'];
 
     private const MENUS = [
         'U' => 'Menu_Usuarios.php',
         'A' => 'Menu_admin.php',
         'F' => 'Menu_Fiscalizador.php',
+        'C' => 'Menu_Conductor.php'
     ];
 
     public function __construct()
