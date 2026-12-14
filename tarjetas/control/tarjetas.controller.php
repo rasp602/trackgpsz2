@@ -1,17 +1,23 @@
 <?php
 require_once 'tarjetas/modelo/tarjetas.php';
+require_once __DIR__ . '/../sesion_conductor.php';
 
 class TarjetasController
 {
     private $model;
+    private $cuenta;
 
     public function __CONSTRUCT()
     {
-        $this->model = new Tarjetas();
+        $this->cuenta = cuentaTarjetasActual();
+        if ($this->cuenta['nivel'] !== 'C') {
+            $this->model = new Tarjetas();
+        }
     }
 
     public function menuTotales()
     {
+        $this->validarAccesoGeneral();
         require_once 'includes/header_tarjetas.php';
         require_once 'tarjetas/vista/tarjetas_total.php';
         require_once 'includes/footer.php';
@@ -19,13 +25,37 @@ class TarjetasController
 
     public function menuTarjetas()
     {
+        if ($this->cuenta['nivel'] === 'C') {
+            $this->menuTarjetasConductor();
+            return;
+        }
+        $this->validarAccesoGeneral();
         require_once 'includes/header_tarjetas.php';
         require_once 'tarjetas/vista/tarjetas_list.php';
         require_once 'includes/footer.php';
     }
 
+    public function menuTarjetasConductor(): void
+    {
+        exigirConductorTarjetas($this->cuenta);
+        header('Cache-Control: private, no-store');
+        require_once 'includes/header_tarjetas.php';
+        require_once 'menu_principal/vista/Menu_Conductor.php';
+        require __DIR__ . '/../vista/tarjetas_conductor.php';
+        require_once 'includes/footer.php';
+    }
+
+    private function validarAccesoGeneral(): void
+    {
+        if (!in_array($this->cuenta['nivel'], ['A', 'F', 'U'], true)) {
+            http_response_code(403);
+            exit('Tu cuenta no tiene acceso a esta operación de tarjetas.');
+        }
+    }
+
     public function Crud()
     {
+        $this->validarAccesoGeneral();
         $vte = new Tarjetas();
 
         if (isset($_REQUEST['idTarjeta'])) {
@@ -39,6 +69,7 @@ class TarjetasController
 
     public function GenerarTarjetas()
     {
+        $this->validarAccesoGeneral();
         $vte = new Tarjetas();
 
         if (isset($_REQUEST['idTarjeta'])) {
@@ -52,6 +83,7 @@ class TarjetasController
 
     public function Crud2()
     {
+        $this->validarAccesoGeneral();
         $vte = new Tarjetas();
 
         if (isset($_REQUEST['idTarjeta'])) {
@@ -65,6 +97,7 @@ class TarjetasController
 
     public function CrudRepetido()
     {
+        $this->validarAccesoGeneral();
         $vte = new Tarjetas();
 
         if (isset($_REQUEST['idTarjeta'])) {
@@ -78,6 +111,7 @@ class TarjetasController
 
     public function ValidarDuplicado()
     {
+        $this->validarAccesoGeneral();
         $fecha = $_GET['fecha'] ?? '';
         $hora = $_GET['hora'] ?? '';
         $idVariante = $_GET['idVariante'] ?? '';
@@ -98,11 +132,13 @@ class TarjetasController
     /* Alias por compatibilidad con formularios antiguos que apuntaban a Registrar */
     public function Registrar()
     {
+        $this->validarAccesoGeneral();
         $this->Guardar();
     }
 
     public function Guardar()
     {
+        $this->validarAccesoGeneral();
         header('Content-Type: application/json; charset=utf-8');
 
         try {
@@ -199,6 +235,7 @@ class TarjetasController
 
     public function Eliminar()
     {
+        $this->validarAccesoGeneral();
         $this->model->Eliminar($_REQUEST['idTarjeta']);
         header('Location: ?c=tarjetas&a=GenerarTarjetas&delete=1');
         exit;
@@ -206,11 +243,13 @@ class TarjetasController
 
     public function ObtenerUltimaFrecuencia1()
     {
+        $this->validarAccesoGeneral();
         // Método antiguo mantenido por compatibilidad.
     }
 
     public function ObtenerUltimaFrecuencia()
     {
+        $this->validarAccesoGeneral();
         $fechaSalida = $_POST['fechaSalida'] ?? '';
         $idVariante  = $_POST['idVariante'] ?? '';
 
@@ -230,6 +269,7 @@ class TarjetasController
 
     public function VerAjax()
     {
+        $this->validarAccesoGeneral();
         $idTarjeta = $_GET['idTarjeta'] ?? 0;
 
         $data = $this->model->ObtenerPorId($idTarjeta);
@@ -241,6 +281,7 @@ class TarjetasController
 
     public function VerAjaxDetalleTarjeta()
     {
+        $this->validarAccesoGeneral();
         $idTarjeta = $_GET['idTarjeta'] ?? 0;
 
         $tarjeta = $this->model->ObtenerPorId($idTarjeta);
@@ -259,6 +300,7 @@ class TarjetasController
 
     public function FiltrarPorFecha()
     {
+        $this->validarAccesoGeneral();
         $fecha = $_GET['fecha'] ?? date('Y-m-d');
 
         $data = $this->model->ListarTarjetasPorFecha($fecha);

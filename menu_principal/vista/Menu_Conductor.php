@@ -1,6 +1,8 @@
 <?php
 error_reporting(E_ERROR | E_PARSE); // Desactiva la notificación y warnings de error en php.
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 
 if (!isset($_SESSION['usuarioInventario']))
 {
@@ -265,7 +267,7 @@ if (!isset($_SESSION['usuarioInventario']))
                 </a>
               </li>  
               <li class="nav-item">
-                <a href="?c=tarjeta&a=menuTarjetasConductor" class="nav-link">
+                <a href="?c=tarjetas&a=menuTarjetasConductor" class="nav-link">
 
                   <i class='fas fa-bus' style='font-size:24px'></i>
              
