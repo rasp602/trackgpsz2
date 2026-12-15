@@ -267,6 +267,12 @@ if (!isset($_SESSION['usuarioInventario']))
                 </a>
               </li>  
               <li class="nav-item">
+                <a href="/tarjetas/cabina.php" class="nav-link">
+                  <i class="nav-icon fas fa-tachometer-alt" aria-hidden="true"></i>
+                  <p>Tarjeta en vivo</p>
+                </a>
+              </li>
+              <li class="nav-item">
                 <a href="?c=tarjetas&a=menuTarjetasConductor" class="nav-link">
 
                   <i class='fas fa-bus' style='font-size:24px'></i>

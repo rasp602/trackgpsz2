@@ -1,0 +1,16 @@
+diff --git a/menu_principal/vista/Menu_Conductor.php b/menu_principal/vista/Menu_Conductor.php
+--- a/menu_principal/vista/Menu_Conductor.php
++++ b/menu_principal/vista/Menu_Conductor.php
+@@ -266,6 +266,12 @@
+                   <p>Visor online</p>
+                 </a>
+               </li>  
++              <li class="nav-item">
++                <a href="/tarjetas/cabina.php" class="nav-link">
++                  <i class="nav-icon fas fa-tachometer-alt" aria-hidden="true"></i>
++                  <p>Tarjeta en vivo</p>
++                </a>
++              </li>
+               <li class="nav-item">
+                 <a href="?c=tarjetas&a=menuTarjetasConductor" class="nav-link">
+ 
