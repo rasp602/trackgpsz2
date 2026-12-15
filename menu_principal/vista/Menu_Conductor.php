@@ -260,12 +260,7 @@ if (!isset($_SESSION['usuarioInventario']))
             </a>
             <ul class="nav nav-treeview">
    
-              <li class="nav-item">
-                <a href="?c=visor&a=menuVisorConductor" class="nav-link">
-                <i class='fas fa-map-marked-alt' style='font-size:24px'></i>
-                  <p>Visor online</p>
-                </a>
-              </li>  
+ 
               <li class="nav-item">
                 <a href="/tarjetas/cabina.php" class="nav-link">
                   <i class="nav-icon fas fa-tachometer-alt" aria-hidden="true"></i>
@@ -281,7 +276,7 @@ if (!isset($_SESSION['usuarioInventario']))
                 </a>
               </li> 
               <li class="nav-item">
-                <a href="?c=tarjetas&a=menuTarjetasConductor" class="nav-link">
+                <a href="#" class="nav-link">
               <i class='fas fa-users' style='font-size:24px'></i>
                   <p>Mis datos personales</p>
                 </a>
@@ -295,7 +290,7 @@ if (!isset($_SESSION['usuarioInventario']))
               </li>        -->       
                                    
               <li class="nav-item">
-                <a href="?c=usuarios&a=menuUsuario" class="nav-link">
+                <a href="#" class="nav-link">
                   <i class='fas fa-user-alt' style='font-size:24px'></i>
                   <p>Actualizar mis datos de Usuarios</p>
                 </a>
