@@ -8,12 +8,15 @@ header('Cache-Control: private, no-store');
 try {
     $pdo = Database::Conectar();
     $cuenta = cuentaVisorActual($pdo);
+
     if (!$cuenta) {
         http_response_code(401);
         echo json_encode(['error' => 'La sesión ha expirado.']);
         return;
     }
-    if ($cuenta['nivel'] !== 'U' || (int) $cuenta['idPersona'] <= 0) {
+
+    $idPersona = (int) $cuenta['idPersona'];
+    if ($cuenta['nivel'] !== 'U' || $idPersona <= 0) {
         http_response_code(403);
         echo json_encode(['error' => 'La cuenta requiere un propietario asociado.']);
         return;
@@ -24,27 +27,54 @@ try {
         return;
     }
 
-    $consulta = $pdo->prepare(
-        "SELECT r.idregistro, r.imei, r.lat, r.lon, r.fecha, COALESCE(r.vel, 0) AS vel,
-                b.numeroBus, CONCAT('Bus ', b.numeroBus) AS descripcion
-         FROM usuario u
-         JOIN persona p ON p.idPersona = u.idPersona
-         JOIN buses b ON b.idPersona = p.idPersona
-         JOIN bus_dispositivo bd ON bd.idBus = b.idBus
-             AND bd.estado = 'ACTIVO' AND bd.fechaFin IS NULL
-         JOIN dispositivos d ON d.imei = bd.imei
-         JOIN registro r ON r.idregistro = (
-             SELECT registroGps.idregistro
-             FROM registro registroGps
-             WHERE registroGps.imei = bd.imei
-             ORDER BY registroGps.idregistro DESC
-             LIMIT 1
-         )
-         WHERE u.id_user = ? AND u.nivel = 'U'
-         ORDER BY b.numeroBus"
+    $asignaciones = $pdo->prepare(
+        "SELECT b.numeroBus, bd.imei
+         FROM buses b
+         INNER JOIN bus_dispositivo bd ON bd.idBus = b.idBus
+         WHERE b.idPersona = ? AND bd.estado = 'ACTIVO' AND bd.fechaFin IS NULL
+           AND bd.imei IS NOT NULL AND bd.imei <> ''
+         ORDER BY b.numeroBus, bd.fechaInicio DESC, bd.idBusDispositivo DESC"
     );
-    $consulta->execute([(int) $cuenta['id_user']]);
-    echo json_encode($consulta->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);
+    if (!$asignaciones || !$asignaciones->execute([$idPersona])) {
+        throw new RuntimeException('No se pudieron consultar las asignaciones de GPS.');
+    }
+
+    $buses = $asignaciones->fetchAll(PDO::FETCH_ASSOC);
+    $posiciones = [];
+    $consultados = [];
+
+    if ($buses) {
+        // Usa la búsqueda por IMEI e idregistro de la tabla de pulsos.
+        $ultimoPulso = $pdo->prepare(
+            "SELECT idregistro, imei, lat, lon, fecha, COALESCE(vel, 0) AS vel
+             FROM registro
+             WHERE imei = ?
+             ORDER BY idregistro DESC
+             LIMIT 1"
+        );
+
+        foreach ($buses as $bus) {
+            $imei = (string) $bus['imei'];
+            if (isset($consultados[$imei])) {
+                continue;
+            }
+            $consultados[$imei] = true;
+
+            if (!$ultimoPulso || !$ultimoPulso->execute([$imei])) {
+                throw new RuntimeException('No se pudo consultar el último pulso GPS.');
+            }
+
+            $pulso = $ultimoPulso->fetch(PDO::FETCH_ASSOC);
+            $ultimoPulso->closeCursor();
+            if ($pulso) {
+                $pulso['numeroBus'] = $bus['numeroBus'];
+                $pulso['descripcion'] = 'Bus ' . $bus['numeroBus'];
+                $posiciones[] = $pulso;
+            }
+        }
+    }
+
+    echo json_encode($posiciones, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (Throwable $error) {
     error_log('Posiciones propietario: ' . $error->getMessage());
     http_response_code(503);
