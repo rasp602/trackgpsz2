@@ -55,3 +55,23 @@ li[data-estado="siguiente"] { border-radius: 8px; background: var(--destacado); 
     li { grid-template-columns: 1fr; }
     li > span:not(.etiqueta) { grid-row: auto; }
 }
+
+#mapa {
+    min-height: 300px;
+    height: clamp(300px, 55dvh, 680px);
+    border: 1px solid var(--linea);
+    border-radius: 12px;
+    background: var(--fondo);
+    isolation: isolate;
+}
+.estado-gps, .leyenda-mapa { margin-block: 10px; color: var(--suave); font-size: .9rem; }
+.pin-mapa {
+    display: grid; place-items: center; border-radius: 50%;
+    color: white; border: 2px solid white; font-weight: 750;
+    background: #43566a; box-shadow: 0 1px 5px #0b182c88;
+}
+.pin-siguiente { background: #a75100; font-size: 16px; }
+.pin-marcado { background: #137047; }
+.pin-omitido { background: #892f45; }
+.pin-bus { background: #144bb9; font-size: 20px; }
+.pin-antiguo { background: #535d70; }

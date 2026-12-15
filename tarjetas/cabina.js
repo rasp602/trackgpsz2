@@ -70,11 +70,12 @@ function actualizarReloj() {
 
 const resultados = { EN_HORA: 'En hora', ADELANTADO: 'Adelantado', ATRASADO: 'Atrasado' };
 
-function pintar({ tarjeta, controles }) {
+function pintar({ tarjeta, controles, posicion }) {
     nodo('servicio').hidden = !tarjeta;
     nodo('vacio').hidden = Boolean(tarjeta);
     siguiente = controles.find(control => control.estadoCumplimiento === 'PENDIENTE');
     if (!tarjeta) {
+        mapaCabina.limpiar();
         escribir('vacio', 'No tienes una tarjeta en servicio ni otra salida programada para hoy.');
         return;
     }
@@ -120,6 +121,7 @@ function pintar({ tarjeta, controles }) {
         return fila;
     });
     nodo('lista').replaceChildren(...filas);
+    mapaCabina.actualizar(tarjeta, controles, siguiente, posicion, instanteServidor);
 }
 
 async function actualizar() {
@@ -129,11 +131,12 @@ async function actualizar() {
     const espera = setTimeout(() => solicitud.abort(), 8000);
 
     try {
-        const respuesta = await fetch('./cabina.php?estado=1', {
+        const respuesta = await fetch('./cabina.php?estado=1' + (mapaCabina.abierto ? '&mapa=1' : ''), {
             credentials: 'same-origin', cache: 'no-store', signal: solicitud.signal
         });
         if (respuesta.status === 401 || respuesta.status === 403) {
             sesionTerminada = true;
+            mapaCabina.limpiar();
             nodo('servicio').hidden = true;
             nodo('vacio').hidden = false;
             escribir('vacio', 'Inicia sesión nuevamente con una cuenta de conductor.');
@@ -154,6 +157,7 @@ async function actualizar() {
         }
     } catch {
         vigente = false;
+        mapaCabina.sinConexion();
         escribir('conexion', 'Sin actualización · reintentando');
         if (nodo('servicio').hidden) escribir('vacio', 'No se pudo consultar la tarjeta. Reintentando…');
     } finally {
@@ -163,6 +167,7 @@ async function actualizar() {
     }
 }
 
+mapaCabina.alCambiar(actualizar);
 document.addEventListener('visibilitychange', actualizar);
 setInterval(actualizar, 5000);
 setInterval(actualizarReloj, 1000);

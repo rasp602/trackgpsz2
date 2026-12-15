@@ -56,10 +56,11 @@ try {
         }
         $tarjeta = $consulta->fetch(PDO::FETCH_ASSOC) ?: null;
         $controles = [];
+        $posicion = null;
 
         if ($tarjeta) {
             $detalle = $pdo->prepare("
-                SELECT dt.idDetalleTarjeta, c.nombreControl, dt.horaProgramada,
+                SELECT dt.idDetalleTarjeta, dt.idControl, c.nombreControl, dt.horaProgramada,
                        dt.horaMarcada, dt.estadoCumplimiento, dt.diferenciaMinutos,
                        cc.resultado
                 FROM detalletarjeta dt
@@ -99,10 +100,44 @@ try {
             }
         }
 
+        if ($tarjeta && isset($_GET['mapa'])
+            && $horaLocal >= $tarjeta['inicio'] && $horaLocal <= $tarjeta['fin']) {
+            $gps = $pdo->prepare("
+                SELECT r.lat, r.lon, r.fecha
+                FROM registro r
+                WHERE r.imei = (
+                    SELECT bd.imei FROM bus_dispositivo bd
+                    INNER JOIN tarjeta t ON t.idBus = bd.idBus
+                    WHERE t.idTarjeta = ? AND t.idPersona = ?
+                      AND bd.estado = 'ACTIVO' AND bd.fechaFin IS NULL
+                    ORDER BY bd.fechaInicio DESC, bd.idBusDispositivo DESC
+                    LIMIT 1
+                )
+                ORDER BY r.idregistro DESC
+                LIMIT 1
+            ");
+            if (!$gps || !$gps->execute([$tarjeta['idTarjeta'], (int) $cuenta['idPersona']])) {
+                throw new RuntimeException('No se pudo consultar la posición GPS.');
+            }
+            $pulso = $gps->fetch(PDO::FETCH_ASSOC);
+            if ($pulso && is_numeric($pulso['lat']) && is_numeric($pulso['lon'])
+                && $pulso['fecha'] >= $tarjeta['inicio']
+                && $pulso['fecha'] <= $ahora->modify('+1 minute')->format('Y-m-d H:i:s')) {
+                $lat = (float) $pulso['lat'];
+                $lon = (float) $pulso['lon'];
+                if (abs($lat) <= 90 && abs($lon) <= 180 && ($lat !== 0.0 || $lon !== 0.0)) {
+                    $fechaGps = new DateTimeImmutable($pulso['fecha'], $zona);
+                    $posicion = ['lat' => $lat, 'lon' => $lon, 'fecha' => $pulso['fecha'],
+                        'fechaMs' => $fechaGps->getTimestamp() * 1000];
+                }
+            }
+        }
+
         echo json_encode([
             'servidorMs' => (int) round(microtime(true) * 1000),
             'tarjeta' => $tarjeta,
             'controles' => $controles,
+            'posicion' => $posicion,
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         exit;
     }
@@ -124,8 +159,13 @@ try {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cabina del conductor | Control Flota</title>
-<link rel="stylesheet" href="./cabina.css">
-<script src="./cabina.js" defer></script>
+<link rel="stylesheet" href="./cabina.css?v=2">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+ integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+ integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="./cabina-mapa.js?v=1" defer></script>
+<script src="./cabina.js?v=2" defer></script>
 </head>
 <body>
 <main id="cabina" class="cabina">
@@ -133,6 +173,7 @@ try {
         <div><p class="marca">Control Flota</p><h1>Cabina del conductor</h1></div>
         <nav aria-label="Opciones de cabina">
             <a href="/handler.php?c=tarjetas&amp;a=menuTarjetasConductor">Mis tarjetas</a>
+            <button type="button" id="abrir-mapa" aria-controls="panel-mapa" aria-pressed="false">Mapa</button>
             <button type="button" id="tema">Modo oscuro</button>
             <button type="button" id="pantalla">Pantalla completa</button>
         </nav>
@@ -159,9 +200,18 @@ try {
             <p id="cuenta" class="cuenta">—</p>
             <p id="referencia">Hasta la hora programada</p>
         </section>
-        <section class="panel controles" aria-labelledby="titulo-controles">
+        <section id="panel-controles" class="panel controles" aria-labelledby="titulo-controles">
             <div class="encabezado"><h2 id="titulo-controles">Controles del recorrido</h2><p id="progreso"></p></div>
             <ol id="lista"></ol>
+        </section>
+        <section class="panel controles" id="panel-mapa" aria-labelledby="titulo-mapa" hidden>
+            <div class="encabezado">
+                <h2 id="titulo-mapa">Mapa del recorrido</h2>
+                <button type="button" id="centrar-mapa">Centrar recorrido</button>
+            </div>
+            <p id="estado-gps" class="estado-gps" role="status"></p>
+            <div id="mapa" aria-label="Posición del bus y controles del recorrido"></div>
+            <p class="leyenda-mapa">● Bus &nbsp; ◆ Siguiente control &nbsp; ✓ Marcado &nbsp; × Omitido</p>
         </section>
     </div>
 </main>
