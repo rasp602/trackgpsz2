@@ -46,7 +46,13 @@ try {
     if ($buses) {
         // Usa la búsqueda por IMEI e idregistro de la tabla de pulsos.
         $ultimoPulso = $pdo->prepare(
-            "SELECT idregistro, imei, lat, lon, fecha, COALESCE(vel, 0) AS vel
+            "SELECT idregistro, imei, lat, lon, fecha, COALESCE(vel, 0) AS vel,
+                    COALESCE((
+                        SELECT NULLIF(d.descripcion, '')
+                        FROM dispositivos d
+                        WHERE d.imei = ?
+                        LIMIT 1
+                    ), imei) AS descripcion
              FROM registro
              WHERE imei = ?
              ORDER BY idregistro DESC
@@ -60,7 +66,7 @@ try {
             }
             $consultados[$imei] = true;
 
-            if (!$ultimoPulso || !$ultimoPulso->execute([$imei])) {
+            if (!$ultimoPulso || !$ultimoPulso->execute([$imei, $imei])) {
                 throw new RuntimeException('No se pudo consultar el último pulso GPS.');
             }
 
@@ -68,7 +74,6 @@ try {
             $ultimoPulso->closeCursor();
             if ($pulso) {
                 $pulso['numeroBus'] = $bus['numeroBus'];
-                $pulso['descripcion'] = 'Bus ' . $bus['numeroBus'];
                 $posiciones[] = $pulso;
             }
         }
