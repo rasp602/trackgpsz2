@@ -281,12 +281,7 @@ if (!isset($_SESSION['usuarioInventario']))
                 </a>
               </li>     
 
-              <!--<li class="nav-item">
-                <a href="?c=tarjetas&a=menuTarjetas" class="nav-link">
-                 <i class='far fa-file-alt' style='font-size:24px'></i>
-                  <p>Tarjetas</p>
-                </a>
-              </li>        -->       
+    
                                    
               <li class="nav-item">
                 <a href="?c=usuarios&a=menuUsuario" class="nav-link">
